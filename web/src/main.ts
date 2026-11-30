@@ -1,5 +1,5 @@
-// Placeholder entry point. The checker UI arrives in later phase 1 tasks.
-const title = document.querySelector<HTMLHeadingElement>('#app-title');
-if (title) {
-  title.textContent = 'ScamShield (under construction)';
-}
+import './ui/styles.css';
+import { mountChecker } from './ui/page';
+
+const app = document.getElementById('app');
+if (app) mountChecker(app);

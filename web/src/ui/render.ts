@@ -1,0 +1,251 @@
+// Draws the report. Everything shown comes from the Report built in report/model.ts;
+// this file only decides how it looks.
+
+import type { Example } from '../report/examples';
+import type {
+  ActionLink,
+  BreakdownRow,
+  ChecklistItem,
+  MarkedText,
+  Meter,
+  NextStep,
+  Report,
+  ReportFlag,
+} from '../report/types';
+import { externalLink, h } from './dom';
+
+function actionLink(action: ActionLink): HTMLElement {
+  const className = action.primary ? 'action-link primary' : 'action-link';
+  return action.kind === 'external'
+    ? externalLink(action.label, action.href, className)
+    : h('a', { href: action.href, class: className, text: action.label });
+}
+
+function renderHeader(report: Report): HTMLElement {
+  return h(
+    'header',
+    { class: 'report-header' },
+    h(
+      'div',
+      { class: 'report-heading' },
+      h(
+        'div',
+        { class: 'badge-row' },
+        h(
+          'span',
+          { class: `risk-badge ${report.band.toLowerCase()}` },
+          h('span', { class: 'badge-dot', 'aria-hidden': 'true' }),
+          h('span', { class: 'visually-hidden', text: 'Risk level: ' }),
+          report.band,
+        ),
+        report.exampleLabel ? h('span', { class: 'example-tag', text: report.exampleLabel }) : null,
+      ),
+      h('h2', { id: 'report-title', tabindex: '-1', text: report.title }),
+      h('p', { class: 'report-summary', text: report.summary }),
+    ),
+    h(
+      'div',
+      { class: 'score-panel' },
+      h('span', { class: 'score-value', text: report.score }),
+      h('span', { class: 'score-caption', text: 'risk points out of 100' }),
+      h('span', { class: 'score-rules', text: `${report.rulesMatched} of ${report.rulesTotal} rules matched` }),
+    ),
+  );
+}
+
+function renderMeter(meter: Meter): HTMLElement {
+  return h(
+    'div',
+    { class: 'meter' },
+    h(
+      'div',
+      { class: 'meter-track', role: 'img', 'aria-label': meter.label },
+      meter.zones.map((zone) =>
+        h('span', { class: `meter-zone ${zone.band.toLowerCase()}`, style: `width:${zone.widthPercent}%` }),
+      ),
+      h('span', { class: 'meter-marker', style: `left:${meter.markerPercent}%` }),
+    ),
+    h(
+      'div',
+      { class: 'meter-scale', 'aria-hidden': 'true' },
+      meter.zones.map((zone) => h('span', { text: zone.label })),
+    ),
+  );
+}
+
+function renderEvidence(item: MarkedText): HTMLElement {
+  return h('li', {}, h('q', {}, item.before, h('mark', { text: item.match }), item.after));
+}
+
+function renderFlag(flag: ReportFlag): HTMLElement {
+  return h(
+    'li',
+    { class: `flag ${flag.strength}` },
+    h(
+      'div',
+      { class: 'flag-head' },
+      h('h4', { text: flag.title }),
+      h('span', { class: 'flag-points', text: `+${flag.weight}`, 'aria-label': `${flag.weight} points` }),
+    ),
+    h('p', { class: 'flag-description', text: flag.description }),
+    h('p', { class: 'evidence-label', text: 'Matched text' }),
+    h('ul', { class: 'evidence-list' }, flag.evidence.map(renderEvidence)),
+    flag.moreEvidence > 0
+      ? h('p', { class: 'evidence-more', text: `and ${flag.moreEvidence} more ${flag.moreEvidence === 1 ? 'match' : 'matches'}` })
+      : null,
+  );
+}
+
+function renderFlags(report: Report): HTMLElement {
+  return h(
+    'section',
+    { class: 'card flags-card', 'aria-labelledby': 'flags-title' },
+    h('h3', { id: 'flags-title', text: 'Red flags found' }),
+    report.noFlags
+      ? h('div', { class: 'no-flags' }, h('strong', { text: report.noFlags.title }), h('p', { text: report.noFlags.body }))
+      : h('ol', { class: 'flag-list' }, report.flags.map(renderFlag)),
+  );
+}
+
+function renderBreakdownRow(row: BreakdownRow): HTMLElement {
+  return h(
+    'tr',
+    { class: row.matched ? 'matched' : null },
+    h(
+      'th',
+      { scope: 'row' },
+      h('span', { class: `rule-state ${row.matched ? 'yes' : 'no'}`, 'aria-hidden': 'true', text: row.matched ? '✓' : '–' }),
+      h('span', { class: 'visually-hidden', text: row.matched ? 'Matched: ' : 'Not matched: ' }),
+      row.title,
+    ),
+    h('td', { text: row.weight }),
+    h('td', { class: 'points', text: row.matched ? `+${row.points}` : '0' }),
+  );
+}
+
+function renderBreakdown(report: Report): HTMLElement {
+  return h(
+    'section',
+    { class: 'card breakdown-card', 'aria-labelledby': 'breakdown-title' },
+    h('h3', { id: 'breakdown-title', text: 'Score breakdown' }),
+    h(
+      'div',
+      { class: 'table-scroll' },
+      h(
+        'table',
+        { class: 'breakdown-table' },
+        h('caption', { text: 'Every rule checked, with the points it added' }),
+        h(
+          'thead',
+          {},
+          h('tr', {}, h('th', { scope: 'col', text: 'Rule' }), h('th', { scope: 'col', text: 'Weight' }), h('th', { scope: 'col', text: 'Points' })),
+        ),
+        h('tbody', {}, report.breakdown.map(renderBreakdownRow)),
+        h(
+          'tfoot',
+          {},
+          h('tr', {}, h('th', { scope: 'row', text: 'Raw total' }), h('td', {}), h('td', { class: 'points', text: report.rawScore })),
+          h(
+            'tr',
+            {},
+            h('th', { scope: 'row', text: report.capped ? 'Final score, capped at 100' : 'Final score' }),
+            h('td', {}),
+            h('td', { class: 'points final', text: report.score }),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+function renderChecklistItem(item: ChecklistItem): HTMLElement {
+  const id = `check-${item.id}`;
+  return h(
+    'li',
+    { class: 'check-item' },
+    h('input', { type: 'checkbox', id }),
+    h(
+      'label',
+      { for: id },
+      h('strong', { text: item.title }),
+      h('span', { class: 'check-body', text: item.body }),
+    ),
+    item.domains.length ? h('p', { class: 'domain-chips' }, item.domains.map((domain) => h('code', { text: domain }))) : null,
+    item.links.length ? h('p', { class: 'check-links' }, item.links.map((link) => externalLink(link.label, link.href))) : null,
+  );
+}
+
+function renderChecklist(items: ChecklistItem[]): HTMLElement {
+  return h(
+    'section',
+    { class: 'card checklist-card', 'aria-labelledby': 'checklist-title' },
+    h('h3', { id: 'checklist-title', text: 'Verification checklist' }),
+    h('p', { class: 'card-note', text: 'Tick each step as you do it. Nothing you tick is saved or sent.' }),
+    h('ol', { class: 'checklist' }, items.map(renderChecklistItem)),
+  );
+}
+
+function renderNextStep(step: NextStep): HTMLElement {
+  return h(
+    'li',
+    { class: step.band ? `next-step first-step ${step.band.toLowerCase()}` : 'next-step' },
+    h('strong', { text: step.title }),
+    h('span', { class: 'step-body', text: step.body }),
+    step.actions.length ? h('p', { class: 'action-links' }, step.actions.map(actionLink)) : null,
+    step.platforms.length
+      ? h(
+          'ul',
+          { class: 'platform-list' },
+          step.platforms.map((platform) =>
+            h('li', {}, externalLink(platform.name, platform.href), h('small', { text: platform.how })),
+          ),
+        )
+      : null,
+  );
+}
+
+function renderNextSteps(steps: NextStep[]): HTMLElement {
+  return h(
+    'section',
+    { class: 'card next-card', 'aria-labelledby': 'next-title' },
+    h('h3', { id: 'next-title', text: 'What to do next' }),
+    h('ol', { class: 'next-steps' }, steps.map(renderNextStep)),
+  );
+}
+
+export function renderReport(report: Report): HTMLElement {
+  return h(
+    'article',
+    { class: `report report-${report.band.toLowerCase()}`, 'aria-labelledby': 'report-title' },
+    renderHeader(report),
+    renderMeter(report.meter),
+    h('p', { class: 'disclaimer' }, h('strong', { text: report.disclaimer })),
+    report.limitedContextWarning ? h('p', { class: 'context-warning', text: report.limitedContextWarning }) : null,
+    h('div', { class: 'report-columns' }, renderFlags(report), renderBreakdown(report)),
+    h('div', { class: 'report-columns' }, renderChecklist(report.checklist), renderNextSteps(report.nextSteps)),
+    h(
+      'div',
+      { class: 'report-actions' },
+      h('button', { type: 'button', class: 'button secondary', 'data-action': 'check-another', text: 'Check another message' }),
+    ),
+  );
+}
+
+export function renderExamples(examples: readonly Example[]): HTMLElement {
+  return h(
+    'ul',
+    { class: 'example-list' },
+    examples.map((example) =>
+      h(
+        'li',
+        {},
+        h(
+          'button',
+          { type: 'button', class: 'example-button', 'data-example-id': example.id },
+          h('span', { class: `example-type ${example.type === 'scam' ? 'scam' : 'legit'}`, text: example.type === 'scam' ? 'Scam' : 'Legitimate-looking' }),
+          h('span', { class: 'example-label', text: example.label }),
+        ),
+      ),
+    ),
+  );
+}
