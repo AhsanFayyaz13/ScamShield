@@ -1,0 +1,4 @@
+# Lower bounds only for now; pin exact versions once models are trained (phase 3).
+pandas>=2.2
+scikit-learn>=1.5
+pytest>=8

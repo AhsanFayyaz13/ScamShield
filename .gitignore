@@ -1,0 +1,18 @@
+# Dependencies and virtual environments
+node_modules/
+.venv/
+
+# Raw messages are never committed (see CLAUDE.md, Data rules)
+ml/data/raw/
+
+# Local copy of the v1 code, kept for reference only
+reference/
+
+# Build and cache output
+web/dist/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# OS clutter
+.DS_Store
