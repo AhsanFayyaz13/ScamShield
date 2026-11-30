@@ -618,6 +618,131 @@ mark {
   color: var(--muted);
 }
 
+/* Website and email check */
+
+.site-card {
+  margin-top: var(--space);
+}
+.site-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 0.75rem;
+}
+.site {
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--border);
+  border-left-width: 4px;
+  border-radius: 4px;
+}
+.site.official {
+  border-left-color: var(--low-mark);
+}
+.site.lookalike {
+  border-left-color: var(--high-mark);
+}
+.site.unknown {
+  border-left-color: #6b7280;
+}
+.site-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.6rem;
+}
+.site-host {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.site-kind {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.site-status {
+  font-size: 0.85rem;
+  font-weight: 600;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+}
+.site-status.official {
+  color: var(--low-text);
+  background: var(--low-bg);
+}
+.site-status.lookalike {
+  color: var(--high-text);
+  background: var(--high-bg);
+}
+.site-status.unknown {
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+.site-signals {
+  margin: 0.5rem 0 0;
+  padding-left: 1.1rem;
+  font-size: 0.92rem;
+}
+.signal.danger {
+  color: var(--high-text);
+}
+.signal.warning {
+  color: var(--medium-text);
+}
+.signal.good {
+  color: var(--low-text);
+}
+.signal.info {
+  color: var(--muted);
+}
+
+/* Visa directory */
+
+.visa-directory {
+  margin-top: 2.5rem;
+}
+.visa-directory h2 {
+  font-size: 1.25rem;
+  color: var(--navy);
+  margin: 0 0 0.25rem;
+}
+.visa-list {
+  list-style: none;
+  padding: 0;
+  margin: 0.75rem 0 0;
+  display: grid;
+  gap: 0.5rem;
+}
+.visa-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0 0.75rem;
+}
+.visa-card summary {
+  min-height: 2.75rem;
+  display: flex;
+  align-items: center;
+  font-weight: 700;
+  cursor: pointer;
+}
+.visa-card[open] {
+  padding-bottom: 0.75rem;
+}
+.visa-card p {
+  margin: 0.35rem 0;
+  overflow-wrap: anywhere;
+}
+.visa-card .domain-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  align-items: center;
+}
+.visa-warning {
+  color: var(--medium-text);
+}
+
 /* Larger screens */
 
 @media (min-width: 48rem) {
@@ -643,6 +768,10 @@ mark {
   }
   .report-columns {
     grid-template-columns: 1fr 1fr;
+  }
+  .visa-list {
+    grid-template-columns: repeat(2, 1fr);
+    align-items: start;
   }
 }
 

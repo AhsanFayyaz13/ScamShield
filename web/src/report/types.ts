@@ -1,5 +1,6 @@
 // The report as plain data. ui/render.ts draws exactly this and decides nothing.
 
+import type { SignalLevel } from '../domain/types';
 import type { Band, RuleId } from '../rules/types';
 import type { ExampleType } from './examples';
 
@@ -81,6 +82,17 @@ export interface NextStep {
   platforms: PlatformStep[];
 }
 
+/** One link or email address from the message, checked against the official directory. */
+export interface WebsiteCheckView {
+  /** The complete hostname, always shown in full so the user can inspect it. */
+  hostname: string;
+  /** True when the input was an email address. */
+  fromEmail: boolean;
+  status: 'official' | 'lookalike' | 'unknown';
+  statusLabel: string;
+  signals: { level: SignalLevel; text: string }[];
+}
+
 export interface Report {
   band: Band;
   title: string;
@@ -97,6 +109,9 @@ export interface Report {
   flags: ReportFlag[];
   noFlags: { title: string; body: string } | null;
   breakdown: BreakdownRow[];
+  /** Empty when the message has no links or email addresses. */
+  websiteChecks: WebsiteCheckView[];
+  websiteNote: string;
   checklist: ChecklistItem[];
   nextSteps: NextStep[];
   /** Set when the text is one of the built-in demo examples. */

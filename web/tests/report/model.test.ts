@@ -98,6 +98,42 @@ describe('splitEvidence', () => {
   });
 });
 
+describe('website and email check', () => {
+  it('checks every link and email address against the official directory', () => {
+    const report = buildReport(
+      'Apply at https://scholarships.hec.gov.pk/apply or https://hec.gov.pk.scholarship-award.com and email visa.desk@gmail.com today.',
+    );
+    expect(report.websiteChecks.map((s) => [s.hostname, s.status])).toEqual([
+      ['scholarships.hec.gov.pk', 'official'],
+      ['hec.gov.pk.scholarship-award.com', 'lookalike'],
+      ['gmail.com', 'unknown'],
+    ]);
+  });
+  it('shows the complete hostname of an accepted subdomain (PDF §6)', () => {
+    const site = buildReport('See https://scholarships.hec.gov.pk/apply for details.').websiteChecks[0];
+    expect(site?.hostname).toBe('scholarships.hec.gov.pk');
+    expect(site?.statusLabel).toBe('Exact match: Higher Education Commission (HEC)');
+  });
+  it('marks a personal email domain', () => {
+    const site = buildReport('Send documents to visa.desk@gmail.com quickly.').websiteChecks[0];
+    expect(site?.fromEmail).toBe(true);
+    expect(site?.signals.map((s) => s.text).join(' ')).toMatch(/free personal email service/);
+  });
+  it('never lowers the score for an official link', () => {
+    const plain = buildReport('Pay the registration fee now to keep your place.');
+    const withOfficial = buildReport('Pay the registration fee now to keep your place. https://hec.gov.pk');
+    expect(withOfficial.websiteChecks[0]?.status).toBe('official');
+    expect(withOfficial.score).toBe(plain.score);
+  });
+  it('is empty when there are no links or emails', () => {
+    expect(buildReport('This is an ordinary message about a seminar next week.').websiteChecks).toEqual([]);
+  });
+  it('checks at most eight addresses', () => {
+    const many = Array.from({ length: 10 }, (_, i) => `https://site${i}.example`).join(' ');
+    expect(buildReport(many).websiteChecks).toHaveLength(8);
+  });
+});
+
 describe('meter', () => {
   it('has zones matching the bands and filling the whole width', () => {
     const meter = buildMeter(50, 'High');

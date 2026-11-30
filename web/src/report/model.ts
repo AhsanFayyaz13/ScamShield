@@ -1,13 +1,48 @@
 // Builds everything the report page shows, as plain data.
 
+import { OFFICIAL_DIRECTORY } from '../domain/directory';
+import { extractEmails, extractLinks } from '../domain/links';
+import { checkWebsite } from '../domain/websiteCheck';
 import { RULES } from '../rules/rules';
 import { LOW_MAX, MAX_SCORE, MEDIUM_MAX, WEIGHTS, analyze } from '../rules/score';
 import type { Band, Evidence, Flag } from '../rules/types';
 import { buildChecklist } from './checklist';
-import { BAND_COPY, DISCLAIMER, EXAMPLE_LABELS, LIMITED_CONTEXT_WARNING, NO_FLAGS } from './content';
+import {
+  BAND_COPY,
+  DISCLAIMER,
+  EXAMPLE_LABELS,
+  LIMITED_CONTEXT_WARNING,
+  NO_FLAGS,
+  WEBSITE_CHECK_NOTE,
+  WEBSITE_STATUS,
+} from './content';
 import { findExample } from './examples';
 import { buildNextSteps } from './nextSteps';
-import type { BreakdownRow, MarkedText, Meter, Report, ReportFlag } from './types';
+import type { BreakdownRow, MarkedText, Meter, Report, ReportFlag, WebsiteCheckView } from './types';
+
+/** v1 checks at most eight addresses per message, to keep the report readable. */
+export const MAX_WEBSITE_CHECKS = 8;
+
+/** Every link and email address in the message, checked as text against the directory. */
+export function buildWebsiteChecks(text: string): WebsiteCheckView[] {
+  const inputs = [...extractLinks(text).map((link) => link.raw), ...extractEmails(text)];
+  const views: WebsiteCheckView[] = [];
+  for (const input of inputs.slice(0, MAX_WEBSITE_CHECKS)) {
+    const result = checkWebsite(input, OFFICIAL_DIRECTORY);
+    if (result.status === 'invalid') continue;
+    views.push({
+      hostname: result.parsed.hostname,
+      fromEmail: result.parsed.fromEmail,
+      status: result.status,
+      statusLabel:
+        result.status === 'official' && result.official
+          ? `Exact match: ${result.official.name}`
+          : WEBSITE_STATUS[result.status === 'lookalike' ? 'lookalike' : 'unknown'],
+      signals: result.signals.map(({ level, text: signalText }) => ({ level, text: signalText })),
+    });
+  }
+  return views;
+}
 
 /** v1 shows at most three pieces of evidence per rule. */
 export const MAX_EVIDENCE_SHOWN = 3;
@@ -85,6 +120,8 @@ export function buildReport(input: string): Report {
     flags: analysis.flags.map(toReportFlag),
     noFlags: analysis.flags.length ? null : NO_FLAGS,
     breakdown: buildBreakdown(new Set(analysis.flags.map((flag) => flag.id))),
+    websiteChecks: buildWebsiteChecks(text),
+    websiteNote: WEBSITE_CHECK_NOTE,
     checklist: buildChecklist(analysis, text),
     nextSteps: buildNextSteps(analysis, text),
     exampleType,

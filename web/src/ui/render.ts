@@ -1,6 +1,7 @@
 // Draws the report. Everything shown comes from the Report built in report/model.ts;
 // this file only decides how it looks.
 
+import type { VisaDestination } from '../domain/directory';
 import type { Example } from '../report/examples';
 import type {
   ActionLink,
@@ -158,6 +159,36 @@ function renderBreakdown(report: Report): HTMLElement {
   );
 }
 
+function renderWebsiteChecks(report: Report): HTMLElement | null {
+  if (report.websiteChecks.length === 0) return null;
+  return h(
+    'section',
+    { class: 'card site-card', 'aria-labelledby': 'site-title' },
+    h('h3', { id: 'site-title', text: 'Website and email check' }),
+    h('p', { class: 'card-note', text: report.websiteNote }),
+    h(
+      'ul',
+      { class: 'site-list' },
+      report.websiteChecks.map((site) =>
+        h(
+          'li',
+          { class: `site ${site.status}` },
+          h(
+            'div',
+            { class: 'site-head' },
+            h('code', { class: 'site-host', text: site.hostname }),
+            site.fromEmail ? h('span', { class: 'site-kind', text: 'email domain' }) : null,
+            h('span', { class: `site-status ${site.status}`, text: site.statusLabel }),
+          ),
+          site.signals.length
+            ? h('ul', { class: 'site-signals' }, site.signals.map((signal) => h('li', { class: `signal ${signal.level}`, text: signal.text })))
+            : null,
+        ),
+      ),
+    ),
+  );
+}
+
 function renderChecklistItem(item: ChecklistItem): HTMLElement {
   const id = `check-${item.id}`;
   return h(
@@ -222,12 +253,51 @@ export function renderReport(report: Report): HTMLElement {
     h('p', { class: 'disclaimer' }, h('strong', { text: report.disclaimer })),
     report.limitedContextWarning ? h('p', { class: 'context-warning', text: report.limitedContextWarning }) : null,
     h('div', { class: 'report-columns' }, renderFlags(report), renderBreakdown(report)),
+    renderWebsiteChecks(report),
     h('div', { class: 'report-columns' }, renderChecklist(report.checklist), renderNextSteps(report.nextSteps)),
     h(
       'div',
       { class: 'report-actions' },
       h('button', { type: 'button', class: 'button secondary', 'data-action': 'check-another', text: 'Check another message' }),
     ),
+  );
+}
+
+function labelledLink(label: string, url: string | null, fallback: string): HTMLElement {
+  return h('p', {}, h('strong', { text: `${label}: ` }), url ? externalLink(fallback, url) : fallback);
+}
+
+function renderDestination(d: VisaDestination): HTMLElement {
+  return h(
+    'li',
+    {},
+    h(
+      'details',
+      { class: 'visa-card' },
+      h('summary', { text: d.name }),
+      labelledLink('Official information', d.info, 'Government information page'),
+      labelledLink('Apply', d.apply, 'Official application route'),
+      labelledLink('Embassy or mission', d.embassy, 'Mission page'),
+      labelledLink('Service centre in Pakistan', d.centreUrl, d.centre),
+      d.centreUrl ? h('p', { class: 'hint', text: d.centre }) : null,
+      h('p', {}, h('strong', { text: 'Locations: ' }), d.cities),
+      labelledLink('Adviser register', d.registryUrl, d.registry),
+      h('p', { class: 'visa-warning' }, h('strong', { text: 'Warning: ' }), d.warning, ' ', externalLink('Source', d.warningUrl)),
+      h('p', { class: 'domain-chips' }, h('strong', { text: 'Recognised domains: ' }), d.domains.map((domain) => h('code', { text: domain }))),
+    ),
+  );
+}
+
+export function renderVisaDirectory(destinations: readonly VisaDestination[], checkedLabel: string, caution: string): HTMLElement {
+  return h(
+    'section',
+    { class: 'visa-directory', 'aria-labelledby': 'visa-title' },
+    h('h2', { id: 'visa-title', text: 'Verify visa websites' }),
+    h('p', {
+      class: 'hint',
+      text: `Official routes for applicants in Pakistan, checked on ${checkedLabel}. Operators, fees and portals change, so recheck before you pay or travel. ${caution}`,
+    }),
+    h('ul', { class: 'visa-list' }, destinations.map(renderDestination)),
   );
 }
 

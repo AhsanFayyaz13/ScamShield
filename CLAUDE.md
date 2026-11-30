@@ -72,6 +72,7 @@ docs/              plan, v1 spec, model card, labelling guide
 
 ## Current phase
 
-Phase 1, Own the code: scaffold the repo, rebuild v1 behaviour in TypeScript with tests, CI, deploy to GitHub Pages.
-Gate to leave phase 1: every v1 behaviour in `docs/scamshield-v1.pdf` sections 5–6 is covered by a passing test.
+Phase 2, Build the data (weeks 3–5): collect 500–800 own labelled Pakistani messages (at least 200 scams), label each twice independently (scam / genuine / unclear), tag language and category, redact, de-duplicate, and freeze a stratified 150-message test set before any tuning.
+Gate to leave phase 2: the test set is frozen and has never been used for tuning.
+Phase 1 (own the code) is done: every v1 behaviour in `docs/scamshield-v1.pdf` sections 5–6 is covered by a passing test, the v1 quirks are fixed, and `web/` deploys to GitHub Pages from `main`.
 (Update this section when the phase changes.)

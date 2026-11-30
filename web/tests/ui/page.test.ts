@@ -136,6 +136,40 @@ describe('report', () => {
   });
 });
 
+describe('website and email check', () => {
+  it('shows each address with its full hostname and status', () => {
+    check('Apply at https://hec.gov.pk.scholarship-award.com before Friday.');
+    const site = report()?.querySelector('.site');
+    expect(site?.querySelector('.site-host')?.textContent).toBe('hec.gov.pk.scholarship-award.com');
+    expect(site?.querySelector('.site-status')?.textContent).toBe('Lookalike or unsafe pattern');
+    expect(site?.textContent).toMatch(/actually scholarship-award\.com/);
+  });
+  it('is left out when the message has no links or emails', () => {
+    check('This is an ordinary message about a seminar next week.');
+    expect(report()?.querySelector('.site-card')).toBeNull();
+  });
+});
+
+describe('visa directory', () => {
+  it('lists the 12 destinations with the date checked', () => {
+    const section = root.querySelector('.visa-directory')!;
+    expect(section.querySelectorAll('.visa-card')).toHaveLength(12);
+    expect(section.textContent).toMatch(/checked on 7 November 2026/);
+    expect(section.textContent).toMatch(/cannot decide or guarantee a visa/);
+  });
+  it('gives each destination its official links and recognised domains', () => {
+    const uk = root.querySelector('.visa-card')!;
+    expect(uk.querySelector('summary')?.textContent).toBe('United Kingdom');
+    const hrefs = [...uk.querySelectorAll('a')].map((a) => a.getAttribute('href'));
+    expect(hrefs).toContain('https://www.gov.uk/apply-to-come-to-the-uk');
+    expect(uk.querySelectorAll('.domain-chips code').length).toBeGreaterThan(0);
+  });
+  it('shows a caveat instead of a link where no operator is verified', () => {
+    const uae = [...root.querySelectorAll('.visa-card')].find((c) => c.querySelector('summary')?.textContent === 'United Arab Emirates')!;
+    expect(uae.textContent).toMatch(/No Pakistan-based visa-centre operator verified/);
+  });
+});
+
 describe('limited context and no flags', () => {
   it('shows the limited-context warning for a link on its own', () => {
     check('https://usefp.org');

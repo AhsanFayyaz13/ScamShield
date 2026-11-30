@@ -13,6 +13,14 @@ export const DISCLAIMER = 'This tool shows risk indicators, not proof. Always ve
 export const LIMITED_CONTEXT_WARNING =
   'Limited context: this is very short or only a link. ScamShield cannot judge an offer it cannot read, so the score may understate the risk. Paste the full message if you have it.';
 
+export const WEBSITE_CHECK_NOTE =
+  'ScamShield read these as text and did not open them. An exact match means only that the hostname is in the official directory; check the message, fee and person separately.';
+
+export const WEBSITE_STATUS = {
+  lookalike: 'Lookalike or unsafe pattern',
+  unknown: 'Not in the official directory',
+} as const;
+
 export const EXAMPLE_LABELS = {
   scam: 'Demo: scam example',
   'legitimate-looking': 'Demo: legitimate-looking example',

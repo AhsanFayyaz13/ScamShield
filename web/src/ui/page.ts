@@ -1,10 +1,11 @@
 // The checker page: builds the form and wires up events. All checking happens in
 // report/ and rules/; this file only reacts to the user and swaps in the report.
 
+import { DIRECTORY_CHECKED_LABEL, SERVICE_CENTRE_CAUTION, VISA_DESTINATIONS } from '../domain/directory';
 import { EXAMPLES } from '../report/examples';
 import { buildReport } from '../report/model';
 import { h } from './dom';
-import { renderExamples, renderReport } from './render';
+import { renderExamples, renderReport, renderVisaDirectory } from './render';
 
 export function mountChecker(root: HTMLElement): void {
   const input = h('textarea', {
@@ -53,6 +54,7 @@ export function mountChecker(root: HTMLElement): void {
       examples,
     ),
     results,
+    renderVisaDirectory(VISA_DESTINATIONS, DIRECTORY_CHECKED_LABEL, SERVICE_CENTRE_CAUTION),
     status,
   );
 

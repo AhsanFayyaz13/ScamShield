@@ -27,6 +27,11 @@ describe('verification checklist', () => {
     const text = 'Federal ministry recruitment drive, apply through the form.';
     expect(buildChecklist(analyze(text), text)[0]?.links.map((l) => l.label)).toContain('National Jobs Portal');
   });
+  // PDF §6: domain age is not fetched; the user is sent to ICANN Lookup and PKNIC.
+  it('points to ICANN Lookup and PKNIC for domain age, always', () => {
+    const item = buildChecklist(analyze('An ordinary message.'), 'An ordinary message.').find((i) => i.id === 'domain');
+    expect(item?.links.map((l) => l.href)).toEqual(['https://lookup.icann.org/', 'https://www.pknic.net.pk/']);
+  });
   it('lists the message’s domains to look up', () => {
     const text = 'Apply at https://hec-scholarship.example and https://bit.ly/abc today.';
     const domainItem = buildChecklist(analyze(text), text).find((i) => i.id === 'domain');
