@@ -2,13 +2,35 @@
 // Ported from v1 rules.js. "One count per rule" lives in score.ts, which adds each
 // matched rule's weight once however much evidence it has.
 
-import type { RuleId } from './types';
+import type { Evidence, RuleId } from './types';
 
-/** The matched text plus a little context on each side, for the report. */
-export function snippet(text: string, index: number, length: number): string {
+const collapse = (s: string) => s.replace(/\s+/g, ' ');
+
+/**
+ * The matched text plus a little context on each side, for the report.
+ * The three parts are tidied separately so the match position stays exact.
+ */
+export function snippet(text: string, index: number, length: number): Evidence {
   const left = Math.max(0, index - 22);
   const right = Math.min(text.length, index + length + 42);
-  return text.slice(left, right).replace(/\s+/g, ' ').trim();
+  const before = collapse(text.slice(left, index)).trimStart();
+  const match = collapse(text.slice(index, index + length));
+  const after = collapse(text.slice(index + length, right)).trimEnd();
+  return {
+    text: before + match + after,
+    matchStart: before.length,
+    matchEnd: before.length + match.length,
+  };
+}
+
+/** Drops evidence with the same text, keeping the first. */
+export function uniqueEvidence(evidence: Evidence[]): Evidence[] {
+  const seen = new Set<string>();
+  return evidence.filter((item) => {
+    if (seen.has(item.text)) return false;
+    seen.add(item.text);
+    return true;
+  });
 }
 
 /**
@@ -75,8 +97,8 @@ export function isEducationalMention(text: string, index: number, length: number
  * safeguards. A match that overlaps one already kept is skipped, so two patterns
  * hitting the same words give one piece of evidence.
  */
-export function collectMatches(text: string, patterns: readonly RegExp[], ruleId: RuleId): string[] {
-  const evidence: string[] = [];
+export function collectMatches(text: string, patterns: readonly RegExp[], ruleId: RuleId): Evidence[] {
+  const evidence: Evidence[] = [];
   const kept: { start: number; end: number }[] = [];
   for (const pattern of patterns) {
     for (const match of text.matchAll(pattern)) {

@@ -30,7 +30,8 @@ web/src/rules/     11 rules, patterns per language, normalise.ts, score.ts
 web/src/model/     loads weight JSON, scores text (phase 3)
 web/src/domain/    link and domain checks
 web/src/ocr/       Tesseract.js wrapper (phase 4)
-web/src/ui/        checker page, report, educational views
+web/src/report/    builds the report as plain data: checklist, next steps, examples, copy
+web/src/ui/        checker page, report, educational views (drawing only, no logic)
 web/public/weights/  JSON exported from ml/ (phase 3)
 web/tests/
 ml/data/           labelled, redacted messages (raw/ is gitignored)
@@ -46,7 +47,7 @@ docs/              plan, v1 spec, model card, labelling guide
 
 ## Detection design
 
-- Each rule returns `{ id, matched, evidence: string[] }` and has patterns for `en`, `roman_ur` and `ur`.
+- Each rule returns `{ id, matched, evidence }` and has patterns for `en`, `roman_ur` and `ur`. Each evidence item is `{ text, matchStart, matchEnd }`: a snippet plus the position of the matched part, so the report can highlight it.
 - Safeguards from v1: negation ("never share your OTP" is not an OTP request), each rule counts once, educational/warning context is not scored as an offer, very short or link-only input gets a "limited context" warning.
 - Normalise before matching: lowercase, collapse repeated letters, map Roman Urdu spelling variants through a table in `web/src/rules/normalise.ts`.
 - Phases 1–2: v1 weights from `web/src/rules/weights.v1.json`; bands Low 0–14, Medium 15–39, High 40–100, score capped at 100.

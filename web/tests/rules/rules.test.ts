@@ -63,7 +63,7 @@ describe('identity-bank', () => {
     const result = analyze('Please send your CNIC and bank account number for verification.');
     expect(result.flags.map((f) => f.id)).toEqual(['identity-bank']);
     expect(result.rawScore).toBe(20);
-    expect(flag('Please send your CNIC and bank account number for verification.', 'identity-bank')?.evidence.join(' ')).toMatch(/CNIC|bank account/i);
+    expect(flag('Please send your CNIC and bank account number for verification.', 'identity-bank')?.evidence.map((e) => e.text).join(' ')).toMatch(/CNIC|bank account/i);
   });
   it('flags a passport upload request', () => {
     expect(ids('Upload your passport copy on the portal.')).toContain('identity-bank');
@@ -111,7 +111,7 @@ describe('personal-email', () => {
     const text = 'Send your CV to student.help@gmail.com for this internship.';
     expect(ids(text)).toEqual(['personal-email']);
     expect(flag(text, 'personal-email')?.description).toMatch(/not proof/i);
-    expect(flag(text, 'personal-email')?.evidence.join(' ')).toMatch(/student\.help@gmail\.com/);
+    expect(flag(text, 'personal-email')?.evidence.map((e) => e.text).join(' ')).toMatch(/student\.help@gmail\.com/);
   });
   it('does not flag an institutional address', () => {
     expect(ids('Send your CV to careers@university.example for this internship.')).not.toContain('personal-email');
@@ -172,7 +172,7 @@ describe('sloppy-phrasing', () => {
 });
 
 describe('suspicious-url', () => {
-  const reasons = (text: string) => flag(text, 'suspicious-url')?.evidence.join(' ') ?? '';
+  const reasons = (text: string) => flag(text, 'suspicious-url')?.evidence.map((e) => e.text).join(' ') ?? '';
 
   it('flags a URL shortener', () => {
     expect(reasons('Apply here: https://bit.ly/apply-now')).toMatch(/URL shortener/);

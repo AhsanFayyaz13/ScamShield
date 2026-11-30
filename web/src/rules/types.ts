@@ -30,11 +30,21 @@ export interface RuleContext {
   links: Link[];
 }
 
+/**
+ * A short piece of the message around one match. matchStart and matchEnd mark
+ * the matched part inside `text`, so the report can highlight it.
+ */
+export interface Evidence {
+  text: string;
+  matchStart: number;
+  matchEnd: number;
+}
+
 /** What every rule returns (CLAUDE.md, Detection design). */
 export interface RuleResult {
   id: RuleId;
   matched: boolean;
-  evidence: string[];
+  evidence: Evidence[];
 }
 
 export interface Rule {
@@ -50,7 +60,7 @@ export interface Flag {
   title: string;
   description: string;
   weight: number;
-  evidence: string[];
+  evidence: Evidence[];
 }
 
 export interface Analysis {

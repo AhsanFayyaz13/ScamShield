@@ -1,7 +1,43 @@
 // The v1 safeguards: negation, one count per rule, educational context, limited context.
 
 import { describe, expect, it } from 'vitest';
+import { snippet } from '../../src/rules/safeguards';
 import { analyze } from '../../src/rules/score';
+import type { Evidence } from '../../src/rules/types';
+
+const marked = (e: Evidence) => e.text.slice(e.matchStart, e.matchEnd);
+
+describe('evidence', () => {
+  it('marks exactly the matched words inside the snippet', () => {
+    const result = analyze('Dear student, please send the OTP you received to our officer now.');
+    const evidence = result.flags.find((f) => f.id === 'credentials-otp')?.evidence[0];
+    expect(evidence && marked(evidence)).toBe('send the OTP');
+  });
+  it('keeps the mark exact when the context has extra spaces and line breaks', () => {
+    const text = 'Hello   there,\n\n   kindly   pay the   fee   now   please.';
+    const index = text.indexOf('pay');
+    const length = 'pay the   fee'.length;
+    const e = snippet(text, index, length);
+    expect(marked(e)).toBe('pay the fee');
+    expect(e.text).not.toMatch(/\s{2,}|^\s|\s$/);
+  });
+  it('marks the link itself for a suspicious URL', () => {
+    const result = analyze('Apply here: https://bit.ly/apply-now');
+    const evidence = result.flags.find((f) => f.id === 'suspicious-url')?.evidence[0];
+    expect(evidence && marked(evidence)).toBe('https://bit.ly/apply-now');
+  });
+  it('marks a match for every rule that fires', () => {
+    const result = analyze(
+      'Pay an application fee and send your OTP and send your CNIC and guarantee selection and deposit to activate tasks and act now and earn PKR 150,000 per month easy remote tasks; contact only WhatsApp; kindly revert back; https://bit.ly/hec; email jobs.desk@gmail.com',
+    );
+    for (const flag of result.flags) {
+      for (const e of flag.evidence) {
+        expect(marked(e).length, flag.id).toBeGreaterThan(0);
+        expect(e.matchEnd).toBeLessThanOrEqual(e.text.length);
+      }
+    }
+  });
+});
 
 const ids = (text: string) => analyze(text).flags.map((flag) => flag.id);
 

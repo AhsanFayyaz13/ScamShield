@@ -9,10 +9,10 @@ import {
   hasEmailAddress,
 } from '../domain/links';
 import { EN_PATTERNS, type PatternRuleId } from './patterns.en';
-import { collectMatches, localClause, snippet } from './safeguards';
-import type { Rule, RuleContext, RuleId, RuleResult } from './types';
+import { collectMatches, localClause, snippet, uniqueEvidence } from './safeguards';
+import type { Evidence, Rule, RuleContext, RuleId, RuleResult } from './types';
 
-function result(id: RuleId, evidence: string[]): RuleResult {
+function result(id: RuleId, evidence: Evidence[]): RuleResult {
   return { id, matched: evidence.length > 0, evidence };
 }
 
@@ -40,8 +40,8 @@ function amountValue(numberText: string, unitText: string | undefined): number {
 const MONTHLY_PAY_THRESHOLD = 100_000;
 const DAILY_PAY_THRESHOLD = 10_000;
 
-function implausiblePayEvidence(text: string): string[] {
-  const evidence: string[] = [];
+function implausiblePayEvidence(text: string): Evidence[] {
+  const evidence: Evidence[] = [];
   const amountPattern =
     /(?:\b(?:pkr|rs\.?|rupees?)\s*)?(\d[\d,]*(?:\.\d+)?)\s*(lakh(?:s)?|crore(?:s)?|pk?r|rs\.?|rupees?)?\s*(?:per\s+|\/\s*|a\s+)?(month|mo(?:nth)?|day|week)\b/gi;
   for (const match of text.matchAll(amountPattern)) {
@@ -66,21 +66,21 @@ function implausiblePayEvidence(text: string): string[] {
   for (const match of text.matchAll(absurd)) {
     evidence.push(snippet(text, match.index ?? 0, match[0].length));
   }
-  return [...new Set(evidence)];
+  return uniqueEvidence(evidence);
 }
 
-function personalEmailEvidence(text: string): string[] {
-  const evidence: string[] = [];
+function personalEmailEvidence(text: string): Evidence[] {
+  const evidence: Evidence[] = [];
   for (const match of text.matchAll(EMAIL_PATTERN)) {
     const domain = (match[1] ?? '').toLowerCase();
     if (PERSONAL_EMAIL_DOMAINS.has(domain)) {
       evidence.push(snippet(text, match.index ?? 0, match[0].length));
     }
   }
-  return [...new Set(evidence)];
+  return uniqueEvidence(evidence);
 }
 
-function whatsappEvidence(text: string, context: RuleContext): string[] {
+function whatsappEvidence(text: string, context: RuleContext): Evidence[] {
   const explicit = collectMatches(text, EN_PATTERNS['whatsapp-only'], 'whatsapp-only');
   if (explicit.length) return explicit;
 
@@ -102,8 +102,8 @@ function whatsappEvidence(text: string, context: RuleContext): string[] {
   return [];
 }
 
-function suspiciousLinkEvidence(context: RuleContext): string[] {
-  const evidence: string[] = [];
+function suspiciousLinkEvidence(context: RuleContext): Evidence[] {
+  const evidence: Evidence[] = [];
   for (const link of context.links) {
     const host = link.hostname;
     const reasons: string[] = [];
@@ -119,7 +119,14 @@ function suspiciousLinkEvidence(context: RuleContext): string[] {
         break;
       }
     }
-    if (reasons.length) evidence.push(`${link.raw}: ${reasons.join('; ')}`);
+    // The link itself is the highlighted part; the reasons follow it.
+    if (reasons.length) {
+      evidence.push({
+        text: `${link.raw}: ${reasons.join('; ')}`,
+        matchStart: 0,
+        matchEnd: link.raw.length,
+      });
+    }
   }
   return evidence;
 }
