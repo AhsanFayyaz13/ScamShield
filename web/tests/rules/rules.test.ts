@@ -68,6 +68,14 @@ describe('identity-bank', () => {
   it('flags a passport upload request', () => {
     expect(ids('Upload your passport copy on the portal.')).toContain('identity-bank');
   });
+  // PDF §5: "CNIC, passport, identity, bank account, IBAN, or card information".
+  it.each([
+    ['IBAN', 'Please share your IBAN so we can send the stipend.'],
+    ['card number', 'Enter your card number to reserve the seat.'],
+    ['identity card', 'Submit a copy of your national identity card for the visa file.'],
+  ])('flags a request for %s', (_name, text) => {
+    expect(ids(text)).toContain('identity-bank');
+  });
   it('does not flag bringing a passport in person', () => {
     expect(ids('Bring your original passport to the interview.')).toEqual([]);
   });
@@ -80,6 +88,16 @@ describe('guaranteed-outcomes', () => {
   it('flags "100% selection"', () => {
     expect(ids('Join our programme for 100% selection in the next intake.')).toContain('guaranteed-outcomes');
   });
+  // PDF §5: "guaranteed selection, admission, employment, visa, placement, or income".
+  it.each([
+    ['selection', 'Your guaranteed selection is waiting for you.'],
+    ['admission', 'We offer guaranteed admission to partner universities.'],
+    ['employment', 'Get a guaranteed job in Canada after the course.'],
+    ['placement', 'This programme comes with guaranteed placement abroad.'],
+    ['income', 'Join our team for guaranteed income every week.'],
+  ])('flags a guaranteed %s', (_name, text) => {
+    expect(ids(text)).toContain('guaranteed-outcomes');
+  });
   it('does not flag "admission is not guaranteed"', () => {
     expect(ids('Admission is not guaranteed and selection is merit based.')).toEqual([]);
   });
@@ -88,6 +106,14 @@ describe('guaranteed-outcomes', () => {
 describe('task-deposits', () => {
   it('flags a wallet recharge before tasks', () => {
     expect(ids('Recharge your wallet with 5,000 to unlock the next tasks.')).toContain('task-deposits');
+  });
+  // PDF §5: "a deposit, recharge, activation payment, or wallet top-up before work/tasks".
+  it.each([
+    ['deposit', 'Deposit 3,000 first to start receiving tasks.'],
+    ['activation payment', 'Pay the activation charge to open your task account.'],
+    ['wallet top-up', 'Top-up your wallet before the next task batch.'],
+  ])('flags a %s request', (_name, text) => {
+    expect(ids(text)).toContain('task-deposits');
   });
   it('does not flag a withdrawal', () => {
     expect(ids('You can withdraw your earnings to your wallet at any time.')).toEqual([]);
@@ -100,6 +126,10 @@ describe('urgency', () => {
   });
   it('flags "within 24 hours"', () => {
     expect(ids('Your offer will expire within 24 hours of this message.')).toContain('urgency');
+  });
+  // PDF §5: pressure phrases such as "pay today".
+  it('flags "pay today"', () => {
+    expect(ids('Pay today to keep your interview slot open.')).toContain('urgency');
   });
   it('does not flag a normal deadline', () => {
     expect(ids('Applications close on 15 March at 5 pm.')).toEqual([]);
@@ -115,6 +145,10 @@ describe('personal-email', () => {
   });
   it('does not flag an institutional address', () => {
     expect(ids('Send your CV to careers@university.example for this internship.')).not.toContain('personal-email');
+  });
+  // Fixed v1 quirk: the rules used a shorter provider list than the website check.
+  it('flags every provider the website check knows, e.g. aol.com', () => {
+    expect(ids('Send your CV to visa.desk@aol.com for this internship.')).toContain('personal-email');
   });
 });
 
@@ -174,6 +208,10 @@ describe('sloppy-phrasing', () => {
 describe('suspicious-url', () => {
   const reasons = (text: string) => flag(text, 'suspicious-url')?.evidence.map((e) => e.text).join(' ') ?? '';
 
+  // Fixed v1 quirk: the rules used a shorter shortener list than the website check.
+  it('flags every shortener the website check knows, e.g. cutt.ly', () => {
+    expect(reasons('Apply here: https://cutt.ly/apply-now')).toMatch(/URL shortener/);
+  });
   it('flags a URL shortener', () => {
     expect(reasons('Apply here: https://bit.ly/apply-now')).toMatch(/URL shortener/);
   });

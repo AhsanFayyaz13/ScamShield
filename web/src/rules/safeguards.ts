@@ -37,10 +37,12 @@ export function uniqueEvidence(evidence: Evidence[]): Evidence[] {
  * The text from the start of the match's clause up to the end of the match.
  * A clause starts after punctuation or a contrast word such as "but", so
  * "No fee, but pay the deposit" keeps the two parts separate.
+ * A colon also starts a clause, so "Not a scam: guaranteed visa" is not read as
+ * negating the guarantee. Colons in "https://" and times like "5:30" do not count.
  */
 export function localClause(text: string, index: number, length: number): string {
   const before = text.slice(0, index);
-  const boundaries = [...before.matchAll(/[.!?;,\n]|\b(?:but|however|although|except)\b/gi)];
+  const boundaries = [...before.matchAll(/[.!?;,\n]|:(?!\/\/|\d)|\b(?:but|however|although|except)\b/gi)];
   const last = boundaries.at(-1);
   const start = last ? (last.index ?? 0) + last[0].length : 0;
   return text.slice(start, index + length);

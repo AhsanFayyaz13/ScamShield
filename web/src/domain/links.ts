@@ -2,6 +2,7 @@
 // Links are only parsed as strings; nothing here opens or fetches them.
 
 import type { Link } from '../rules/types';
+import { hasKnownEnding } from './lists';
 
 export const KNOWN_OFFICIAL_DOMAINS: readonly string[] = [
   'hec.gov.pk',
@@ -21,32 +22,6 @@ export const KNOWN_OFFICIAL_DOMAINS: readonly string[] = [
   'kp.gov.pk',
   'balochistan.gov.pk',
 ];
-
-export const PERSONAL_EMAIL_DOMAINS: ReadonlySet<string> = new Set([
-  'gmail.com',
-  'googlemail.com',
-  'yahoo.com',
-  'yahoo.co.uk',
-  'hotmail.com',
-  'outlook.com',
-  'live.com',
-  'icloud.com',
-  'proton.me',
-  'protonmail.com',
-  'mail.com',
-]);
-
-export const URL_SHORTENERS: ReadonlySet<string> = new Set([
-  'bit.ly',
-  'tinyurl.com',
-  't.co',
-  'goo.gl',
-  'ow.ly',
-  'is.gd',
-  'buff.ly',
-  'rb.gy',
-  'shorturl.at',
-]);
 
 /** Institution names that scammers put inside unrelated hostnames. */
 export const INSTITUTION_BRANDS: readonly (readonly [string, readonly string[]])[] = [
@@ -103,20 +78,52 @@ function parseUrl(raw: string): Link | null {
   }
 }
 
-/** All links in the text, in the order they appear, without duplicates. */
-export function extractLinks(text: string): Link[] {
-  const found: (Link & { index: number })[] = [];
+interface LinkMatch {
+  link: Link;
+  index: number;
+  length: number;
+}
+
+/**
+ * Replaces each email address with spaces, so "student.help@gmail.com" is not read
+ * as a link. An "@" inside a URL (https://user@host) is left alone: that is the
+ * hidden-destination trick, and the suspicious-URL rule must still see it.
+ */
+function maskEmails(text: string): string {
+  return text.replace(EMAIL_PATTERN, (email, _domain, index: number) => {
+    // Start of the whitespace-separated word that contains the match.
+    const tokenStart = text.slice(0, index).search(/\S*$/);
+    const token = text.slice(tokenStart, index + email.length);
+    return /^[([<"']*(?:https?:\/\/|www\.)/i.test(token) ? email : ' '.repeat(email.length);
+  });
+}
+
+/**
+ * Every link match in the text, in order, duplicates included.
+ * A bare domain (no http:// or www.) must end in a known ending, so a missing
+ * space after a full stop ("fee.Pay") is not mistaken for a link.
+ */
+function findLinkMatches(text: string): LinkMatch[] {
+  const masked = maskEmails(text);
+  const found: LinkMatch[] = [];
   for (const pattern of [URL_PATTERN, IP_URL_PATTERN]) {
-    for (const match of text.matchAll(pattern)) {
-      const parsed = parseUrl(match[0]);
-      if (parsed) found.push({ ...parsed, index: match.index ?? 0 });
+    for (const match of masked.matchAll(pattern)) {
+      const link = parseUrl(match[0]);
+      if (!link) continue;
+      const explicit = /^(?:https?:\/\/|www\.)/i.test(match[0]);
+      const isIp = /^(?:\d{1,3}\.){3}\d{1,3}$/.test(link.hostname);
+      if (!explicit && !isIp && !hasKnownEnding(link.hostname)) continue;
+      found.push({ link, index: match.index ?? 0, length: match[0].length });
     }
   }
-  found.sort((a, b) => a.index - b.index);
+  return found.sort((a, b) => a.index - b.index);
+}
 
+/** All links in the text, in the order they appear, without duplicates. */
+export function extractLinks(text: string): Link[] {
   const unique: Link[] = [];
   const seen = new Set<string>();
-  for (const { index: _index, ...link } of found) {
+  for (const { link } of findLinkMatches(text)) {
     const key = `${link.raw}|${link.hostname}`;
     if (!seen.has(key)) {
       seen.add(key);
@@ -127,13 +134,20 @@ export function extractLinks(text: string): Link[] {
 }
 
 /** True when the text has at least one link and nothing else but punctuation. */
-export function isLinkOnly(text: string, links: Link[]): boolean {
-  if (links.length === 0) return false;
-  const rest = text
-    .replace(URL_PATTERN, '')
-    .replace(IP_URL_PATTERN, '')
-    .replace(/[\s.,!?;:()[\]{}<>]+/g, '');
-  return rest === '';
+export function isLinkOnly(text: string): boolean {
+  const matches = findLinkMatches(text);
+  if (matches.length === 0) return false;
+  // Mark every character inside a link; two patterns can match the same span.
+  const covered = new Array<boolean>(text.length).fill(false);
+  for (const { index, length } of matches) covered.fill(true, index, index + length);
+  let rest = '';
+  for (let i = 0; i < text.length; i += 1) if (!covered[i]) rest += text[i];
+  return rest.replace(/[\s.,!?;:()[\]{}<>]+/g, '') === '';
+}
+
+/** All email addresses in the text, without duplicates. */
+export function extractEmails(text: string): string[] {
+  return [...new Set([...text.matchAll(EMAIL_PATTERN)].map((match) => match[0]))];
 }
 
 export function hasEmailAddress(text: string): boolean {

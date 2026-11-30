@@ -51,6 +51,6 @@ export function analyze(input: string): Analysis {
     band: bandFor(score),
     flags,
     links: links.map(({ hostname, knownOfficial, usesHttps }) => ({ hostname, knownOfficial, usesHttps })),
-    limitedContext: isLinkOnly(text, links) || text.length < MIN_CONTEXT_LENGTH,
+    limitedContext: isLinkOnly(text) || text.length < MIN_CONTEXT_LENGTH,
   };
 }

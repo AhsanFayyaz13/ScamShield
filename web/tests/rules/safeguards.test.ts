@@ -68,6 +68,17 @@ describe('negation', () => {
   it('treats "but" as the start of a new clause', () => {
     expect(ids('There is no admission fee, but pay the processing fee now.')).toContain('fees');
   });
+  // Fixed v1 quirk: a colon did not start a new clause, so "Not" leaked into it.
+  it('treats a colon as the start of a new clause', () => {
+    expect(ids('Not a scam: apply now for a guaranteed visa.')).toContain('guaranteed-outcomes');
+    expect(ids('No fee: pay PKR 5,000 to the agent to continue.')).toContain('fees');
+  });
+  it('still applies negation after a colon', () => {
+    expect(ids('Important: never share your OTP with anyone.')).toEqual([]);
+  });
+  it('does not split a clause at the colon in a link or a time', () => {
+    expect(ids('Never pay at 5:30 pm the registration fee.')).not.toContain('fees');
+  });
 });
 
 describe('one count per rule', () => {

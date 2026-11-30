@@ -1,13 +1,8 @@
 // The 11 v1 rules. Each returns { id, matched, evidence }. Weights are not here:
 // they come from weights.v1.json, so phase 3 can swap in learned weights.
 
-import {
-  EMAIL_PATTERN,
-  INSTITUTION_BRANDS,
-  PERSONAL_EMAIL_DOMAINS,
-  URL_SHORTENERS,
-  hasEmailAddress,
-} from '../domain/links';
+import { EMAIL_PATTERN, INSTITUTION_BRANDS, hasEmailAddress } from '../domain/links';
+import { PERSONAL_EMAIL_DOMAINS, URL_SHORTENERS } from '../domain/lists';
 import { EN_PATTERNS, type PatternRuleId } from './patterns.en';
 import { collectMatches, localClause, snippet, uniqueEvidence } from './safeguards';
 import type { Evidence, Rule, RuleContext, RuleId, RuleResult } from './types';

@@ -3,22 +3,10 @@
 // visits a website. "official" means the domain matches the directory; it does not
 // prove that a message, payment request or person using that website is genuine.
 
+import { CHEAP_TLDS, PERSONAL_EMAIL_DOMAINS, URL_SHORTENERS } from './lists';
 import { lookalikeSignals, LURE_WORDS } from './lookalike';
 import { publicSuffix, registrableDomain, RESTRICTED_SUFFIXES, siteLabel } from './registrable';
 import type { DirectoryEntry, InvalidWebsite, ParsedWebsite, Signal, WebsiteCheck } from './types';
-
-// Note: these two lists are longer than the ones the rules use (domain/links.ts).
-// v1 had the same split; it is kept for now and listed as a quirk to fix separately.
-export const WEBSITE_URL_SHORTENERS: ReadonlySet<string> = new Set([
-  'bit.ly', 'tinyurl.com', 't.co', 'goo.gl', 'ow.ly', 'is.gd', 'buff.ly', 'rb.gy', 'shorturl.at',
-  'cutt.ly', 'tiny.cc', 'rebrand.ly', 's.id', 'shorturl.com', 'lnkd.in',
-]);
-
-export const WEBSITE_PERSONAL_EMAIL_DOMAINS: ReadonlySet<string> = new Set([
-  'gmail.com', 'googlemail.com', 'yahoo.com', 'yahoo.co.uk', 'hotmail.com', 'outlook.com',
-  'live.com', 'icloud.com', 'proton.me', 'protonmail.com', 'mail.com', 'aol.com', 'gmx.com',
-  'yandex.com',
-]);
 
 /** Free site builders, forms and chat links, with the service name shown to the user. */
 export const FREE_HOSTS: ReadonlyMap<string, string> = new Map([
@@ -32,12 +20,6 @@ export const FREE_HOSTS: ReadonlyMap<string, string> = new Map([
   ['form.jotform.com', 'Jotform'], ['jotform.com', 'Jotform'], ['typeform.com', 'Typeform'],
   ['linktr.ee', 'Linktree'], ['wa.me', 'WhatsApp link'], ['t.me', 'Telegram link'],
   ['chat.whatsapp.com', 'WhatsApp group'],
-]);
-
-/** Cheap endings often used for short-lived sites. Shown as info only, never as proof. */
-export const CHEAP_TLDS: ReadonlySet<string> = new Set([
-  'xyz', 'top', 'click', 'live', 'online', 'site', 'icu', 'buzz', 'shop', 'store', 'cfd', 'sbs',
-  'rest', 'monster', 'lol', 'quest', 'cyou', 'bond', 'win', 'loan', 'work', 'support', 'help',
 ]);
 
 function hostMatches(hostname: string, domain: string): boolean {
@@ -129,10 +111,10 @@ export function checkWebsite(rawInput: string, directory: readonly DirectoryEntr
   const imitation = parsed.isIp ? [] : lookalikeSignals(parsed, directory);
   signals.push(...imitation);
 
-  if (parsed.fromEmail && WEBSITE_PERSONAL_EMAIL_DOMAINS.has(reg)) {
+  if (parsed.fromEmail && PERSONAL_EMAIL_DOMAINS.has(reg)) {
     signals.push({ level: 'warning', kind: 'personal-email', text: `${reg} is a free personal email service. Scholarship bodies, embassies and visa centres use their own official domains.` });
   }
-  if (WEBSITE_URL_SHORTENERS.has(reg) || WEBSITE_URL_SHORTENERS.has(host)) {
+  if (URL_SHORTENERS.has(reg) || URL_SHORTENERS.has(host)) {
     signals.push({ level: 'warning', kind: 'shortener', text: 'This is a link shortener, which hides the real destination. Ask for the full official address or find the page yourself.' });
   }
   const freeHost = FREE_HOSTS.get(host) ?? FREE_HOSTS.get(reg);
