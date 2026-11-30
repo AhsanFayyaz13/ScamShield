@@ -1,0 +1,16 @@
+{
+  "source": "docs/scamshield-v1.pdf, section 5",
+  "weights": {
+    "fees": 25,
+    "credentials-otp": 35,
+    "identity-bank": 20,
+    "guaranteed-outcomes": 20,
+    "task-deposits": 30,
+    "urgency": 10,
+    "personal-email": 10,
+    "whatsapp-only": 10,
+    "implausible-pay": 15,
+    "sloppy-phrasing": 5,
+    "suspicious-url": 20
+  }
+}

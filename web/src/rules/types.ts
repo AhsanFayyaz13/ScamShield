@@ -1,0 +1,66 @@
+// Shared types for the rule engine.
+
+export type RuleId =
+  | 'fees'
+  | 'credentials-otp'
+  | 'identity-bank'
+  | 'guaranteed-outcomes'
+  | 'task-deposits'
+  | 'urgency'
+  | 'personal-email'
+  | 'whatsapp-only'
+  | 'implausible-pay'
+  | 'sloppy-phrasing'
+  | 'suspicious-url';
+
+export type Band = 'Low' | 'Medium' | 'High';
+
+/** A link found in the text. Links are parsed as strings and never opened. */
+export interface Link {
+  raw: string;
+  hostname: string;
+  knownOfficial: boolean;
+  usesHttps: boolean;
+  /** Non-empty when the URL has credentials before the host, e.g. user@host. */
+  username: string;
+}
+
+/** Things worked out once per message and shared by rules that need them. */
+export interface RuleContext {
+  links: Link[];
+}
+
+/** What every rule returns (CLAUDE.md, Detection design). */
+export interface RuleResult {
+  id: RuleId;
+  matched: boolean;
+  evidence: string[];
+}
+
+export interface Rule {
+  id: RuleId;
+  title: string;
+  description: string;
+  detect(text: string, context: RuleContext): RuleResult;
+}
+
+/** A matched rule as shown in the report: every point traces to one of these. */
+export interface Flag {
+  id: RuleId;
+  title: string;
+  description: string;
+  weight: number;
+  evidence: string[];
+}
+
+export interface Analysis {
+  /** Public score, capped at 100. */
+  score: number;
+  /** Uncapped sum of matched weights, kept so the cap is visible in tests. */
+  rawScore: number;
+  band: Band;
+  flags: Flag[];
+  links: Pick<Link, 'hostname' | 'knownOfficial' | 'usesHttps'>[];
+  /** True for very short or link-only input, so the UI can warn about it. */
+  limitedContext: boolean;
+}
