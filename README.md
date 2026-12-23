@@ -1,30 +1,58 @@
 <h1 align="center">🛡️ ScamShield</h1>
 
-<p align="center"><b>Planning-stage project for detecting scam messages</b></p>
+<p align="center"><b>Scholarship, job and visa message checker for Pakistani students</b></p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Status-Planning-yellow?style=for-the-badge" alt="Planning" />
+  <img src="https://img.shields.io/badge/Status-Built%2C%20accuracy%20not%20yet%20measured-yellow?style=for-the-badge" alt="Built, accuracy not yet measured" />
 </p>
 
-> ⚠️ **Status: planning stage.** This repository currently contains the project plan and documentation only — there is no shipped application yet, and no live demo.
+An in-browser checker that flags warning signs in scholarship, job and visa messages for Pakistani students, in English, Roman Urdu and Urdu.
 
-## Idea
+> ⚠️ ScamShield shows risk indicators, not proof. Always verify through official channels.
 
-ScamShield aims to help users recognise scam messages (SMS, WhatsApp and similar) by analysing message content for common fraud patterns — urgency pressure, suspicious links, impersonation and requests for money or codes — and explaining why a message looks risky.
+**Status:** the checker and its features are built. Accuracy is **not yet measured**: the labelled dataset is still to be collected. See [docs/PLAN.md](docs/PLAN.md).
 
-## Planned features
+**Live site:** https://ahsanfayyaz13.github.io/ScamShield/
 
-- 🔎 Paste or share a message for analysis
-- 🚩 Risk indicators with plain-language explanations
-- 🔗 Suspicious-link checks
-- 📚 Awareness tips for common scam patterns in Pakistan
+## What it does
 
-## Roadmap
+- Checks a pasted message, or a screenshot read in the browser, against 11 named rules and shows the matched words.
+- Reads links and email domains as text and compares them with an official directory. It never opens them.
+- Gives a verification checklist, Pakistan reporting routes, and a redacted copy to share.
 
-- [ ] Finalise scope and dataset approach
-- [ ] Prototype message analysis
-- [ ] Build a simple user interface
-- [ ] Test with sample scam and genuine messages
+## Privacy
+
+Messages and screenshots never leave the browser. The one outside request is "Check domain age", which you click, and it sends only the domain name. The built site's Content Security Policy enforces this.
+
+## Layout
+
+- `web/`: the site (TypeScript, Vite, Vitest)
+- `ml/`: dataset tools and model training (Python, pandas, scikit-learn, pytest)
+- `docs/`: plan and v1 specification
+
+## Commands
+
+Site:
+
+```sh
+cd web
+npm install
+npm run dev     # local dev server
+npm test        # run tests once
+npm run build   # type-check and build to web/dist
+```
+
+ML:
+
+```sh
+cd ml
+python -m venv .venv
+# Windows: .venv\Scripts\activate   macOS/Linux: source .venv/bin/activate
+pip install -r requirements.txt
+pytest          # needs `npm install` in web/ first
+```
+
+Collecting data, training and measuring: [docs/labelling.md](docs/labelling.md).
 
 ## Author
 

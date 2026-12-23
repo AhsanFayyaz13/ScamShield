@@ -1,0 +1,22 @@
+# Dependencies and virtual environments
+node_modules/
+.venv/
+
+# The repo is public, so no messages are committed until you decide to publish
+# the dataset (docs/PLAN.md, open decisions). Raw messages are never committed.
+ml/data/*
+!ml/data/test_manifest.json
+ml/models/
+
+# Local copy of the v1 code, kept for reference only
+reference/
+
+# Build and cache output
+web/dist/
+web/public/ocr/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# OS clutter
+.DS_Store

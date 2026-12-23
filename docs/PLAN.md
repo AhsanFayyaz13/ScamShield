@@ -71,3 +71,16 @@ Start asking for scam forwards in week 1. If time runs short, cut phase 4 extras
 - Second labeller: who.
 - Publish a redacted dataset, or results only.
 - Which public RDAP endpoint, and whether it allows browser calls (test in phase 1).
+  Tested 30 Nov 2026: rdap.org allows browser calls (`access-control-allow-origin: *`) but only redirects to the registry's own RDAP server (for .com, rdap.verisign.com), whose browser access is still unconfirmed (timed out from the test network). `.pk` has no RDAP service ("No RDAP service is available"), so .pk domains keep the PKNIC WHOIS link. Recheck the registry servers when building the button in phase 4.
+
+## Progress on 23 December 2026
+
+Code for phases 1, 3, 4 and 5 is written. **No phase 2 data exists**, so the gates for phases 2, 3 and 5 are not met.
+
+Still to do, by hand:
+
+1. Merge to `main` and set GitHub Pages' source to "GitHub Actions".
+2. Collect and label messages (`docs/labelling.md`), then freeze the test set.
+3. Train, export, evaluate once, fill in `docs/model-card.md`, record a demo GIF.
+4. Decide: name, second labeller, whether to publish the dataset, what to trim from the visa list, and the false-positive limits `ml/train.py` uses (now 5% for High, 20% for Medium).
+

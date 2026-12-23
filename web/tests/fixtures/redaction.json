@@ -1,0 +1,12 @@
+[
+  ["CNIC 00000-0000000-0", "CNIC [CNIC]"],
+  ["CNIC 0000000000000", "CNIC [CNIC]"],
+  ["call 0300-0000000 now", "call [PHONE] now"],
+  ["call +92 300 0000000", "call [PHONE]"],
+  ["IBAN PK00ABCD0000000000000000", "IBAN [IBAN]"],
+  ["card 0000 0000 0000 0000", "card [CARD]"],
+  ["wallet 1111111111", "wallet [NUMBER]"],
+  ["mail hr.team@gmail.com", "mail [name]@gmail.com"],
+  ["۰۳۰۰۰۰۰۰۰۰۰", "[PHONE]"],
+  ["Pay PKR 25,000 before 12-12-2026", "Pay PKR 25,000 before 12-12-2026"]
+]
