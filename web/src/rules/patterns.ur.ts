@@ -21,6 +21,10 @@ const GIVE = 'بتا|بھیج|شیئر|دیں|دے دیں';
 const IDENTITY = 'شناختی کارڈ|سی این آئی سی|cnic|پاسپورٹ|بینک اکاؤنٹ|بینک کی تفصیل|اکاؤنٹ نمبر';
 const OUTCOME = 'ویزا|ملازمت|نوکری|داخلہ|سلیکشن|وظیفہ|اسکالرشپ';
 
+const CASH = String.raw`پیسے|روپے|بیلنس`;
+const FROM_APP = '(?:ایپ|ویب سائٹ|لنک) سے';
+const RECEIVED = 'کمائے|کمایا|ملے|ملا|آئے|آ گئے';
+
 export const UR_PATTERNS: PatternSet = {
   fees: eitherOrder(MONEY, SEND),
   'credentials-otp': eitherOrder(CODE, GIVE),
@@ -34,4 +38,13 @@ export const UR_PATTERNS: PatternSet = {
   urgency: [urdu('آج ہی|صرف آج|فورا|فوری طور پر|جلدی کریں|آخری موقع|آخری تاریخ آج|محدود نشستیں')],
   'whatsapp-only': [urdu('صرف واٹس ?ایپ'), urdu('واٹس ?ایپ (?:پر|پہ) (?:ہی )?رابطہ')],
   'sloppy-phrasing': [],
+  'easy-money': [
+    ...[
+      [CASH, FROM_APP, RECEIVED],
+      [FROM_APP, CASH, RECEIVED],
+      [CASH, RECEIVED, FROM_APP],
+    ].map((parts) => urdu(parts.map((part) => `(?:${part})`).join(GAP))),
+    urdu('مفت (?:پیسے|بیلنس|ریچارج|لوڈ)'),
+    urdu(String.raw`\d+ (?:گروپ|گروپس|دوستوں|لوگوں) (?:کو|میں) (?:شیئر|فارورڈ|بھیج)`),
+  ],
 };

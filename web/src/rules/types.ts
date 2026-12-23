@@ -11,7 +11,8 @@ export type RuleId =
   | 'whatsapp-only'
   | 'implausible-pay'
   | 'sloppy-phrasing'
-  | 'suspicious-url';
+  | 'suspicious-url'
+  | 'easy-money';
 
 export type Band = 'Low' | 'Medium' | 'High';
 

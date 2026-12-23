@@ -9,7 +9,7 @@ describe('buildReport', () => {
     expect(report.title).toBe('High risk indicators');
     expect(report.score).toBe(report.rawScore);
     expect(report.capped).toBe(false);
-    expect(report.rulesTotal).toBe(11);
+    expect(report.rulesTotal).toBe(12);
     expect(report.rulesMatched).toBe(report.flags.length);
   });
 
@@ -56,9 +56,9 @@ describe('buildReport', () => {
 });
 
 describe('score breakdown', () => {
-  it('lists all 11 rules, matched or not, and adds up to the raw score', () => {
+  it('lists all 12 rules, matched or not, and adds up to the raw score', () => {
     const report = buildReport(EXAMPLES[1]!.text);
-    expect(report.breakdown).toHaveLength(11);
+    expect(report.breakdown).toHaveLength(12);
     expect(report.breakdown.reduce((sum, row) => sum + row.points, 0)).toBe(report.rawScore);
     for (const row of report.breakdown) expect(row.points).toBe(row.matched ? row.weight : 0);
   });

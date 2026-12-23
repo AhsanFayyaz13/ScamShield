@@ -78,3 +78,35 @@ describe('evidence', () => {
     expect(evidence!.text.slice(evidence!.matchStart, evidence!.matchEnd)).toBe('fess jma');
   });
 });
+
+describe('easy-money', () => {
+  it.each([
+    'I just received Rs 5,000 from this app. You try it too!',
+    'This website gave me real money, open it',
+    'Share with 10 groups to claim your reward',
+    'Get free recharge here',
+    'Maine is app se 5000 rupay kamaye, aap bhi try karein',
+    'Mujhe 500 rupay mile hain is link se',
+    '10 groups mein share karein',
+    'مجھے اس ایپ سے 500 روپے ملے',
+    'مفت بیلنس حاصل کریں',
+  ])('matches "%s"', (text) => {
+    expect(ids(text)).toContain('easy-money');
+  });
+
+  it.each([
+    'I got the admission form from this website',
+    'University ki website se admission form mila',
+    'Never trust a link offering free money',
+    'Khabardar: free balance wale link fraud hain',
+    'Please share the notes with your group',
+  ])('does not match "%s"', (text) => {
+    expect(ids(text)).not.toContain('easy-money');
+  });
+
+  it('rates the typical forward Medium, and higher with a disguised link', () => {
+    const forward = 'I got money from this app, you try it too';
+    expect(analyze(forward).band).toBe('Medium');
+    expect(analyze(`${forward} https://bit.ly/example`).band).toBe('High');
+  });
+});

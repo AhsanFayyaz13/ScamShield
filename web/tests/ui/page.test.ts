@@ -97,8 +97,8 @@ describe('report', () => {
     expect(marks.some((m) => /Deposit PKR 5,000/i.test(m ?? ''))).toBe(true);
   });
 
-  it('shows all 11 rules in the breakdown with raw and final totals', () => {
-    expect(report()!.querySelectorAll('.breakdown-table tbody tr')).toHaveLength(11);
+  it('shows all 12 rules in the breakdown with raw and final totals', () => {
+    expect(report()!.querySelectorAll('.breakdown-table tbody tr')).toHaveLength(12);
     expect(report()!.querySelector('.breakdown-table tfoot')?.textContent).toMatch(/Raw total55Final score55/);
   });
 

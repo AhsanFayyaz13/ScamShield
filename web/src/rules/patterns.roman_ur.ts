@@ -26,6 +26,12 @@ const GIVE = `batayein|bata|bhej|bhejein|dein|${MIXED}`;
 const IDENTITY = 'cnic|nicop|shanakhti card|id card|passport|bank details?|account number|iban|atm card|card number';
 const OUTCOME = 'visa|job|selection|admission|scholarship|wazifa|nokri|naukri';
 
+// Money received "from this app". A money word is required, so that
+// "website se form mila" (got a form from the website) does not match.
+const CASH = String.raw`paise|rupay|rupees|balance|(?:rs|pkr)\.? ?\d[\d,]*|\d{3,}`;
+const FROM_APP = '(?:app|application|website|site|link) (?:se|say|sy)';
+const RECEIVED = 'kamaye|kamaya|kamae|mile|milay|mila|mil (?:gaye|gaya)|aa (?:gaye|gaya)|aaye|aye|nikale';
+
 export const ROMAN_UR_PATTERNS: PatternSet = {
   fees: eitherOrder(MONEY, SEND),
   'credentials-otp': eitherOrder(CODE, GIVE),
@@ -41,6 +47,15 @@ export const ROMAN_UR_PATTERNS: PatternSet = {
     /\babhi (?:apply|pay|bhej|bhejein|jama|call|rabta|register)\b/g,
   ],
   'whatsapp-only': [/\bsirf whatsapp\b/g, /\bwhatsapp (?:pe|par|per) (?:hi )?(?:rabta|message|msg)\b/g],
+  'easy-money': [
+    ...[
+      [CASH, FROM_APP, RECEIVED],
+      [FROM_APP, CASH, RECEIVED],
+      [CASH, RECEIVED, FROM_APP],
+    ].map((parts) => new RegExp(parts.map((part) => String.raw`\b(?:${part})\b`).join(GAP), 'g')),
+    /\bfree (?:paise|balance|recharge|load)\b/g,
+    /\b\d+ (?:groups?|doston|logon|dosto) (?:ko|mein|me) (?:share|forward|send|bhej|bhejein)\b/g,
+  ],
   // No fixed list: Roman Urdu has no standard spelling to get wrong.
   'sloppy-phrasing': [],
 };

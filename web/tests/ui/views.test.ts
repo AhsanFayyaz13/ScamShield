@@ -28,8 +28,8 @@ describe('views', () => {
     expect(viewFromHash('#nonsense')).toBe('checker');
     expect(viewFromHash('#constructor')).toBe('checker');
   });
-  it('has the nine v1 patterns, each with sources', () => {
-    expect(PATTERNS).toHaveLength(9);
+  it('has the v1 patterns and the v2 addition, each with sources', () => {
+    expect(PATTERNS).toHaveLength(10);
     for (const pattern of PATTERNS) expect(pattern.refs.every((source) => source?.url.startsWith('https://'))).toBe(true);
     expect(SCHOLARSHIPS).toHaveLength(6);
   });

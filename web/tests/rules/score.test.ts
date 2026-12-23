@@ -6,7 +6,7 @@ import { WEIGHTS, analyze, bandFor } from '../../src/rules/score';
 import weightsFile from '../../src/rules/weights.v1.json';
 
 describe('weights.v1.json', () => {
-  it('holds exactly the weights in v1 PDF section 5', () => {
+  it('holds the v1 PDF section 5 weights, plus the v2 easy-money rule', () => {
     expect(weightsFile.weights).toEqual({
       fees: 25,
       'credentials-otp': 35,
@@ -19,6 +19,7 @@ describe('weights.v1.json', () => {
       'implausible-pay': 15,
       'sloppy-phrasing': 5,
       'suspicious-url': 20,
+      'easy-money': 20,
     });
   });
   it('has one weight per rule and no extras', () => {

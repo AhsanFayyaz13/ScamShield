@@ -1,5 +1,5 @@
 {
-  "source": "docs/scamshield-v1.pdf, section 5",
+  "source": "docs/scamshield-v1.pdf, section 5; easy-money was added in v2 and its weight is hand-picked",
   "weights": {
     "fees": 25,
     "credentials-otp": 35,
@@ -11,6 +11,7 @@
     "whatsapp-only": 10,
     "implausible-pay": 15,
     "sloppy-phrasing": 5,
-    "suspicious-url": 20
+    "suspicious-url": 20,
+    "easy-money": 20
   }
 }
