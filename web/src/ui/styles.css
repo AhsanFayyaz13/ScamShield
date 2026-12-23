@@ -701,7 +701,7 @@ mark {
 .visa-directory {
   margin-top: 2.5rem;
 }
-.visa-directory h2 {
+.visa-directory h1 {
   font-size: 1.25rem;
   color: var(--navy);
   margin: 0 0 0.25rem;
@@ -780,4 +780,90 @@ mark {
     scroll-behavior: auto !important;
     transition: none !important;
   }
+}
+
+/* Domain age and copy */
+
+.button.small {
+  padding: 0.3rem 0.7rem;
+  font-size: 0.9rem;
+}
+.age-check {
+  margin-top: 0.5rem;
+}
+.age-result {
+  margin: 0.4rem 0 0;
+}
+.age-result:empty,
+.copy-status:empty {
+  display: none;
+}
+.age-result.warning {
+  color: var(--medium-text);
+  font-weight: 600;
+}
+.copy-status textarea {
+  margin-top: 0.5rem;
+}
+
+/* Navigation and reference pages */
+
+.main-nav {
+  background: var(--card);
+  border-bottom: 1px solid var(--border);
+}
+.main-nav .container {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+}
+.main-nav a {
+  padding: 0.6rem 0;
+  text-decoration: none;
+  border-bottom: 3px solid transparent;
+}
+.main-nav a[aria-current='page'] {
+  border-bottom-color: var(--link);
+  font-weight: 600;
+}
+[data-view] h1:focus {
+  outline: none;
+}
+.screenshot {
+  margin-top: 1.25rem;
+}
+.guide-list {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: var(--space);
+}
+.guide-list h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.15rem;
+}
+.guide-list h3 {
+  font-size: 1rem;
+  margin-bottom: 0;
+}
+.guide-kicker {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.guide-list blockquote {
+  margin: 0;
+  padding-left: 0.75rem;
+  border-left: 3px solid var(--border);
+}
+@media (min-width: 48rem) {
+  .guide-list {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.check-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.9rem;
 }

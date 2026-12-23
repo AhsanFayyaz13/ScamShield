@@ -73,7 +73,7 @@ export interface PlatformGuide {
 }
 
 export const PLATFORMS: readonly PlatformGuide[] = [
-  { id: 'whatsapp', name: 'WhatsApp', pattern: /whats\s?app/i, href: 'https://faq.whatsapp.com/2286952358121083', how: 'Open the chat, tap the contact name, then Report and Block.' },
+  { id: 'whatsapp', name: 'WhatsApp', pattern: /whats\s?app|واٹس\s?ایپ/i, href: 'https://faq.whatsapp.com/2286952358121083', how: 'Open the chat, tap the contact name, then Report and Block.' },
   { id: 'facebook', name: 'Facebook', pattern: /facebook|\bfb\b|messenger/i, href: 'https://www.facebook.com/help/174210519303259', how: 'Use the post or profile menu and choose Report.' },
   { id: 'instagram', name: 'Instagram', pattern: /instagram|\binsta\b/i, href: 'https://help.instagram.com/165828726894770/', how: 'Report the post, message or account in the app.' },
   { id: 'linkedin', name: 'LinkedIn', pattern: /linkedin/i, href: 'https://www.linkedin.com/help/linkedin/answer/a513290', how: 'Open the job post, choose More, then Report this job.' },

@@ -15,6 +15,11 @@ export type RuleId =
 
 export type Band = 'Low' | 'Medium' | 'High';
 
+/** The rules that are phrase matches, so each needs patterns in every language. */
+export type PatternRuleId = Exclude<RuleId, 'personal-email' | 'implausible-pay' | 'suspicious-url'>;
+
+export type PatternSet = Record<PatternRuleId, RegExp[]>;
+
 /** A link found in the text. Links are parsed as strings and never opened. */
 export interface Link {
   raw: string;

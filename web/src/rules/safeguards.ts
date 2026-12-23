@@ -2,7 +2,11 @@
 // Ported from v1 rules.js. "One count per rule" lives in score.ts, which adds each
 // matched rule's weight once however much evidence it has.
 
-import type { Evidence, RuleId } from './types';
+import { normalise } from './normalise';
+import { EN_PATTERNS } from './patterns.en';
+import { ROMAN_UR_PATTERNS } from './patterns.roman_ur';
+import { UR_PATTERNS } from './patterns.ur';
+import type { Evidence, PatternRuleId, RuleId } from './types';
 
 const collapse = (s: string) => s.replace(/\s+/g, ' ');
 
@@ -42,7 +46,7 @@ export function uniqueEvidence(evidence: Evidence[]): Evidence[] {
  */
 export function localClause(text: string, index: number, length: number): string {
   const before = text.slice(0, index);
-  const boundaries = [...before.matchAll(/[.!?;,\n]|:(?!\/\/|\d)|\b(?:but|however|although|except)\b/gi)];
+  const boundaries = [...before.matchAll(/[.!?;,\n۔،؟]|:(?!\/\/|\d)|\b(?:but|however|although|except)\b/gi)];
   const last = boundaries.at(-1);
   const start = last ? (last.index ?? 0) + last[0].length : 0;
   return text.slice(start, index + length);
@@ -94,28 +98,91 @@ export function isEducationalMention(text: string, index: number, length: number
   );
 }
 
+// Words that end a clause in Roman Urdu and Urdu. "warna" (otherwise) matters:
+// in "fees bhejein warna seat nahi milegi" the "nahi" does not cancel the request.
+const LOCAL_BOUNDARY = /[.!?;,\n۔،؟]|\b(?:lekin|magar|warna|but)\b|لیکن|مگر|ورنہ/g;
+const LOCAL_NEGATOR = /\b(?:nahi|mat|na|baghair|bina)\b|(?<!\p{L})(?:نہیں|نہ|مت|بغیر)(?!\p{L})/u;
+
+/** The rules where "don't" turns a match into advice. */
+const NEGATABLE: ReadonlySet<RuleId> = new Set([
+  'fees',
+  'credentials-otp',
+  'identity-bank',
+  'guaranteed-outcomes',
+  'task-deposits',
+]);
+
+/** The whole clause around a match, on both sides of it. */
+function clauseAround(text: string, start: number, end: number): string {
+  let from = 0;
+  let to = text.length;
+  for (const boundary of text.matchAll(LOCAL_BOUNDARY)) {
+    if (boundary.index < start) from = boundary.index + boundary[0].length;
+    else if (boundary.index >= end) {
+      to = boundary.index;
+      break;
+    }
+  }
+  return text.slice(from, to);
+}
+
 /**
- * Runs a rule's patterns and returns evidence for each match that survives the
- * safeguards. A match that overlaps one already kept is skipped, so two patterns
- * hitting the same words give one piece of evidence.
+ * Urdu puts "don't" next to the verb, which often comes last ("OTP share mat
+ * karein"), so this reads the whole clause. `text` must be normalised.
  */
-export function collectMatches(text: string, patterns: readonly RegExp[], ruleId: RuleId): Evidence[] {
-  const evidence: Evidence[] = [];
+export function isNegatedLocal(text: string, start: number, end: number, ruleId: RuleId): boolean {
+  return NEGATABLE.has(ruleId) && LOCAL_NEGATOR.test(clauseAround(text, start, end));
+}
+
+/** "Khabardar, ye fraud hai" warns about a scam; it is not a promise. */
+function isLocalWarning(text: string, start: number, ruleId: RuleId): boolean {
+  if (ruleId !== 'guaranteed-outcomes') return false;
+  const sentence = text.slice(0, start).split(/[.!?\n۔؟]/).at(-1) ?? '';
+  return /\b(?:fraud|dhoka|khabardar|hoshiyar|hoshyar|jali|scam)\b|دھوکہ|دھوکا|فراڈ|خبردار|ہوشیار|جعلی/.test(sentence);
+}
+
+/** "OTP share mat karein" matches an English pattern, so check for Urdu "don't" too. */
+function hasCodeSwitchedNegation(text: string, start: number, end: number, ruleId: RuleId): boolean {
+  // "na" is left out: in English text it is more often noise than "don't".
+  return NEGATABLE.has(ruleId) && /\b(?:mat|nahi|nahin|nhi)\b/i.test(clauseAround(text, start, end));
+}
+
+/**
+ * Runs a rule's patterns in all three languages and returns evidence for each
+ * match that survives the safeguards. A match that overlaps one already kept is
+ * skipped, so two patterns hitting the same words give one piece of evidence.
+ */
+export function collectMatches(text: string, ruleId: PatternRuleId): Evidence[] {
   const kept: { start: number; end: number }[] = [];
-  for (const pattern of patterns) {
+  const keep = (start: number, end: number) => {
+    if (!kept.some((span) => start < span.end && end > span.start)) kept.push({ start, end });
+  };
+
+  for (const pattern of EN_PATTERNS[ruleId]) {
     for (const match of text.matchAll(pattern)) {
-      const start = match.index ?? 0;
-      const end = start + match[0].length;
-      const overlaps = kept.some((span) => start < span.end && end > span.start);
+      const start = match.index;
+      const length = match[0].length;
       if (
-        !overlaps &&
-        !isNegated(text, start, match[0].length, ruleId) &&
-        !isEducationalMention(text, start, match[0].length, ruleId)
+        !isNegated(text, start, length, ruleId) &&
+        !isEducationalMention(text, start, length, ruleId) &&
+        !hasCodeSwitchedNegation(text, start, start + length, ruleId)
       ) {
-        kept.push({ start, end });
-        evidence.push(snippet(text, start, match[0].length));
+        keep(start, start + length);
       }
     }
   }
-  return evidence;
+
+  const local = normalise(text);
+  for (const pattern of [...ROMAN_UR_PATTERNS[ruleId], ...UR_PATTERNS[ruleId]]) {
+    for (const match of local.text.matchAll(pattern)) {
+      const start = match.index;
+      const end = start + match[0].length;
+      if (!isNegatedLocal(local.text, start, end, ruleId) && !isLocalWarning(local.text, start, ruleId)) {
+        const original = local.toOriginal(start, end);
+        keep(original.start, original.end);
+      }
+    }
+  }
+
+  return kept.map(({ start, end }) => snippet(text, start, end - start));
 }

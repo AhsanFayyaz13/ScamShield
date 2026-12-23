@@ -6,9 +6,9 @@ import { OFFICIAL_LINKS } from './content';
 import type { ChecklistItem, LinkRef } from './types';
 
 // v1's wording cues for what kind of offer the message is.
-const SCHOLARSHIP_CUES = /scholar|fellow|fulbright|chevening|daad|erasmus|commonwealth|hec|admission|university/i;
+const SCHOLARSHIP_CUES = /wazifa|وظیفہ|اسکالرشپ|داخلہ|scholar|fellow|fulbright|chevening|daad|erasmus|commonwealth|hec|admission|university/i;
 const GOVERNMENT_JOB_CUES = /government|ministry|department|federal|provincial|test service|testing service|recruitment/i;
-export const OVERSEAS_CUES = /overseas|abroad|gulf|saudi|dubai|uae|qatar|visa|foreign job|work permit/i;
+export const OVERSEAS_CUES = /bahar mulk|bairun|ویزا|بیرون ملک|سعودی|دبئی|overseas|abroad|gulf|saudi|dubai|uae|qatar|visa|foreign job|work permit/i;
 
 export function buildChecklist(analysis: Analysis, text: string): ChecklistItem[] {
   const domains = [...new Set(analysis.links.map((link) => link.hostname))];

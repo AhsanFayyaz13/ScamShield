@@ -1,6 +1,8 @@
 // English patterns for the rules that are plain phrase matches. Ported from v1 rules.js.
 // Every pattern needs the g flag, because the matcher uses String.matchAll.
-// Roman Urdu and Urdu patterns will live in their own files (phase 3).
+// Roman Urdu and Urdu patterns live in patterns.roman_ur.ts and patterns.ur.ts.
+
+import type { PatternSet } from './types';
 
 export const EN_PATTERNS = {
   fees: [
@@ -53,6 +55,4 @@ export const EN_PATTERNS = {
     /\bwhatsapp\s+pe\s+rabta\b/gi,
     /\b(?:message|contact|call)\s+(?:me|us)\s+(?:on|via|through)\s+whatsapp\b/gi,
   ],
-} satisfies Record<string, RegExp[]>;
-
-export type PatternRuleId = keyof typeof EN_PATTERNS;
+} satisfies PatternSet;

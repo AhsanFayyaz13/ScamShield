@@ -91,6 +91,15 @@ export interface WebsiteCheckView {
   status: 'official' | 'lookalike' | 'unknown';
   statusLabel: string;
   signals: { level: SignalLevel; text: string }[];
+  /** The domain to send if the user asks for its age; null when a lookup cannot work. */
+  ageDomain: string | null;
+}
+
+export interface SecondOpinion {
+  percent: number;
+  summary: string;
+  words: string[];
+  disagreement: string | null;
 }
 
 export interface Report {
@@ -99,6 +108,10 @@ export interface Report {
   summary: string;
   score: number;
   rawScore: number;
+  /** Set when trained weights are in use: the value before any rule is added. */
+  startingValue: number | null;
+  /** Null until a text model has been trained. */
+  secondOpinion: SecondOpinion | null;
   /** True when the raw total was above 100 and the score shows the cap. */
   capped: boolean;
   rulesMatched: number;
@@ -118,6 +131,8 @@ export interface Report {
   exampleType: ExampleType | null;
   /** The tag shown on a demo example, e.g. "Demo: scam example". */
   exampleLabel: string | null;
+  /** The redacted plain-text copy of this report. */
+  shareText: string;
   /** One sentence for screen readers when the report appears. */
   announcement: string;
 }

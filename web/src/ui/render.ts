@@ -48,7 +48,7 @@ function renderHeader(report: Report): HTMLElement {
       'div',
       { class: 'score-panel' },
       h('span', { class: 'score-value', text: report.score }),
-      h('span', { class: 'score-caption', text: 'risk points out of 100' }),
+      h('span', { class: 'score-caption', text: report.startingValue === null ? 'risk points out of 100' : 'risk score out of 100' }),
       h('span', { class: 'score-rules', text: `${report.rulesMatched} of ${report.rulesTotal} rules matched` }),
     ),
   );
@@ -78,7 +78,10 @@ function renderEvidence(item: MarkedText): HTMLElement {
   return h('li', {}, h('q', {}, item.before, h('mark', { text: item.match }), item.after));
 }
 
-function renderFlag(flag: ReportFlag): HTMLElement {
+/** v1 weights are whole points; trained weights are decimals (log-odds). */
+const weightText = (weight: number, learned: boolean) => (learned ? weight.toFixed(2) : String(weight));
+
+function renderFlag(flag: ReportFlag, learned: boolean): HTMLElement {
   return h(
     'li',
     { class: `flag ${flag.strength}` },
@@ -86,7 +89,11 @@ function renderFlag(flag: ReportFlag): HTMLElement {
       'div',
       { class: 'flag-head' },
       h('h4', { text: flag.title }),
-      h('span', { class: 'flag-points', text: `+${flag.weight}`, 'aria-label': `${flag.weight} points` }),
+      h('span', {
+        class: 'flag-points',
+        text: `+${weightText(flag.weight, learned)}`,
+        'aria-label': learned ? `weight ${weightText(flag.weight, learned)}` : `${flag.weight} points`,
+      }),
     ),
     h('p', { class: 'flag-description', text: flag.description }),
     h('p', { class: 'evidence-label', text: 'Matched text' }),
@@ -104,11 +111,11 @@ function renderFlags(report: Report): HTMLElement {
     h('h3', { id: 'flags-title', text: 'Red flags found' }),
     report.noFlags
       ? h('div', { class: 'no-flags' }, h('strong', { text: report.noFlags.title }), h('p', { text: report.noFlags.body }))
-      : h('ol', { class: 'flag-list' }, report.flags.map(renderFlag)),
+      : h('ol', { class: 'flag-list' }, report.flags.map((flag) => renderFlag(flag, report.startingValue !== null))),
   );
 }
 
-function renderBreakdownRow(row: BreakdownRow): HTMLElement {
+function renderBreakdownRow(row: BreakdownRow, learned: boolean): HTMLElement {
   return h(
     'tr',
     { class: row.matched ? 'matched' : null },
@@ -119,8 +126,8 @@ function renderBreakdownRow(row: BreakdownRow): HTMLElement {
       h('span', { class: 'visually-hidden', text: row.matched ? 'Matched: ' : 'Not matched: ' }),
       row.title,
     ),
-    h('td', { text: row.weight }),
-    h('td', { class: 'points', text: row.matched ? `+${row.points}` : '0' }),
+    h('td', { text: weightText(row.weight, learned) }),
+    h('td', { class: 'points', text: row.matched ? `+${weightText(row.points, learned)}` : '0' }),
   );
 }
 
@@ -141,21 +148,58 @@ function renderBreakdown(report: Report): HTMLElement {
           {},
           h('tr', {}, h('th', { scope: 'col', text: 'Rule' }), h('th', { scope: 'col', text: 'Weight' }), h('th', { scope: 'col', text: 'Points' })),
         ),
-        h('tbody', {}, report.breakdown.map(renderBreakdownRow)),
-        h(
-          'tfoot',
-          {},
-          h('tr', {}, h('th', { scope: 'row', text: 'Raw total' }), h('td', {}), h('td', { class: 'points', text: report.rawScore })),
-          h(
-            'tr',
-            {},
-            h('th', { scope: 'row', text: report.capped ? 'Final score, capped at 100' : 'Final score' }),
-            h('td', {}),
-            h('td', { class: 'points final', text: report.score }),
-          ),
-        ),
+        h('tbody', {}, report.breakdown.map((row) => renderBreakdownRow(row, report.startingValue !== null))),
+        renderTotals(report),
       ),
     ),
+  );
+}
+
+function totalRow(label: string, value: string | number, final = false): HTMLElement {
+  return h('tr', {}, h('th', { scope: 'row', text: label }), h('td', {}), h('td', { class: final ? 'points final' : 'points', text: value }));
+}
+
+function renderTotals(report: Report): HTMLElement {
+  if (report.startingValue === null) {
+    return h(
+      'tfoot',
+      {},
+      totalRow('Raw total', report.rawScore),
+      totalRow(report.capped ? 'Final score, capped at 100' : 'Final score', report.score, true),
+    );
+  }
+  // Trained weights: show every part of the sum that the score comes from.
+  const total = report.breakdown.reduce((sum, row) => sum + row.points, report.startingValue);
+  return h(
+    'tfoot',
+    {},
+    totalRow('Starting value (before any rule)', report.startingValue.toFixed(2)),
+    totalRow('Total of starting value and matched weights', total.toFixed(2)),
+    totalRow('Final score: the total on a 0–100 scale', report.score, true),
+  );
+}
+
+function renderSecondOpinion(report: Report): HTMLElement | null {
+  const opinion = report.secondOpinion;
+  if (!opinion) return null;
+  return h(
+    'section',
+    { class: 'card opinion-card', 'aria-labelledby': 'opinion-title' },
+    h('h3', { id: 'opinion-title', text: 'Second opinion: text model' }),
+    h('p', { class: 'card-note', text: 'A separate estimate from the wording alone. It is not part of the score above.' }),
+    h('p', {}, h('strong', { text: `${opinion.percent} out of 100. ` }), opinion.summary),
+    opinion.words.length ? h('p', { class: 'domain-chips' }, 'Words that raised it: ', opinion.words.map((word) => h('code', { text: word }))) : null,
+    opinion.disagreement ? h('p', { class: 'context-warning', text: opinion.disagreement }) : null,
+  );
+}
+
+function renderAgeCheck(domain: string): HTMLElement {
+  return h(
+    'div',
+    { class: 'age-check' },
+    h('button', { type: 'button', class: 'button secondary small', 'data-age-domain': domain, text: 'Check domain age' }),
+    h('span', { class: 'hint', text: ` Sends only “${domain}” to rdap.org and the domain registry.` }),
+    h('p', { class: 'age-result', 'aria-live': 'polite' }),
   );
 }
 
@@ -183,6 +227,7 @@ function renderWebsiteChecks(report: Report): HTMLElement | null {
           site.signals.length
             ? h('ul', { class: 'site-signals' }, site.signals.map((signal) => h('li', { class: `signal ${signal.level}`, text: signal.text })))
             : null,
+          site.ageDomain ? renderAgeCheck(site.ageDomain) : null,
         ),
       ),
     ),
@@ -253,13 +298,16 @@ export function renderReport(report: Report): HTMLElement {
     h('p', { class: 'disclaimer' }, h('strong', { text: report.disclaimer })),
     report.limitedContextWarning ? h('p', { class: 'context-warning', text: report.limitedContextWarning }) : null,
     h('div', { class: 'report-columns' }, renderFlags(report), renderBreakdown(report)),
+    renderSecondOpinion(report),
     renderWebsiteChecks(report),
     h('div', { class: 'report-columns' }, renderChecklist(report.checklist), renderNextSteps(report.nextSteps)),
     h(
       'div',
       { class: 'report-actions' },
+      h('button', { type: 'button', class: 'button primary', 'data-action': 'copy-report', text: 'Copy redacted report' }),
       h('button', { type: 'button', class: 'button secondary', 'data-action': 'check-another', text: 'Check another message' }),
     ),
+    h('p', { class: 'copy-status', 'aria-live': 'polite' }),
   );
 }
 
@@ -292,7 +340,7 @@ export function renderVisaDirectory(destinations: readonly VisaDestination[], ch
   return h(
     'section',
     { class: 'visa-directory', 'aria-labelledby': 'visa-title' },
-    h('h2', { id: 'visa-title', text: 'Verify visa websites' }),
+    h('h1', { id: 'visa-title', tabindex: '-1', text: 'Verify visa websites' }),
     h('p', {
       class: 'hint',
       text: `Official routes for applicants in Pakistan, checked on ${checkedLabel}. Operators, fees and portals change, so recheck before you pay or travel. ${caution}`,

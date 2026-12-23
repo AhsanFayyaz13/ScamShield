@@ -3,21 +3,21 @@
 
 import { EMAIL_PATTERN, INSTITUTION_BRANDS, hasEmailAddress } from '../domain/links';
 import { PERSONAL_EMAIL_DOMAINS, URL_SHORTENERS } from '../domain/lists';
-import { EN_PATTERNS, type PatternRuleId } from './patterns.en';
+import { normalise } from './normalise';
 import { collectMatches, localClause, snippet, uniqueEvidence } from './safeguards';
-import type { Evidence, Rule, RuleContext, RuleId, RuleResult } from './types';
+import type { Evidence, PatternRuleId, Rule, RuleContext, RuleId, RuleResult } from './types';
 
 function result(id: RuleId, evidence: Evidence[]): RuleResult {
   return { id, matched: evidence.length > 0, evidence };
 }
 
-/** A rule that is just "does any English pattern match, after safeguards". */
+/** A rule that is just "does any pattern match, after safeguards". */
 function phraseRule(id: PatternRuleId, title: string, description: string): Rule {
   return {
     id,
     title,
     description,
-    detect: (text) => result(id, collectMatches(text, EN_PATTERNS[id], id)),
+    detect: (text) => result(id, collectMatches(text, id)),
   };
 }
 
@@ -61,7 +61,35 @@ function implausiblePayEvidence(text: string): Evidence[] {
   for (const match of text.matchAll(absurd)) {
     evidence.push(snippet(text, match.index ?? 0, match[0].length));
   }
-  return uniqueEvidence(evidence);
+  return uniqueEvidence([...evidence, ...localPayEvidence(text)]);
+}
+
+// The same thresholds for Roman Urdu and Urdu: "ghar baithay mahana 2 lakh".
+const LOCAL_AMOUNT = String.raw`(\d[\d,]*(?:\.\d+)?) ?(lakh|hazar|لاکھ|ہزار)?`;
+const LOCAL_PERIOD = 'mahana|rozana|ماہانہ|روزانہ';
+const LOCAL_UNITS: Readonly<Record<string, number>> = { lakh: 100_000, 'لاکھ': 100_000, hazar: 1_000, 'ہزار': 1_000 };
+const LOCAL_LOW_EFFORT =
+  /ghar baithay|asaan|part ?time|baghair (?:kisi )?tajurba|tajurba (?:ki zaroorat )?nahi|like|click|گھر بیٹھے|آسان|بغیر (?:کسی )?تجربہ|تجربے? کی ضرورت نہیں/;
+
+function localPayEvidence(text: string): Evidence[] {
+  const local = normalise(text);
+  if (!LOCAL_LOW_EFFORT.test(local.text)) return [];
+  const evidence: Evidence[] = [];
+  // Period before the amount ("mahana 2 lakh") or after it ("2 lakh mahana").
+  const orders = [
+    { pattern: `(${LOCAL_PERIOD}) ?(?:rs\\.? |pkr )?${LOCAL_AMOUNT}`, period: 1, amount: 2, unit: 3 },
+    { pattern: `${LOCAL_AMOUNT} ?(?:rupay |روپے )?(${LOCAL_PERIOD})`, period: 3, amount: 1, unit: 2 },
+  ];
+  for (const order of orders) {
+    for (const match of local.text.matchAll(new RegExp(order.pattern, 'g'))) {
+      const value = Number(match[order.amount]!.replace(/,/g, '')) * (LOCAL_UNITS[match[order.unit] ?? ''] ?? 1);
+      const daily = /rozana|روزانہ/.test(match[order.period]!);
+      if (value < (daily ? DAILY_PAY_THRESHOLD : MONTHLY_PAY_THRESHOLD)) continue;
+      const { start, end } = local.toOriginal(match.index, match.index + match[0].length);
+      evidence.push(snippet(text, start, end - start));
+    }
+  }
+  return evidence;
 }
 
 function personalEmailEvidence(text: string): Evidence[] {
@@ -76,15 +104,16 @@ function personalEmailEvidence(text: string): Evidence[] {
 }
 
 function whatsappEvidence(text: string, context: RuleContext): Evidence[] {
-  const explicit = collectMatches(text, EN_PATTERNS['whatsapp-only'], 'whatsapp-only');
+  const explicit = collectMatches(text, 'whatsapp-only');
   if (explicit.length) return explicit;
 
   // Fallback: an offer that mentions WhatsApp and gives no link or email.
   // Educational text ("scammers use WhatsApp") is skipped unless it also asks for action.
   const educational = /\b(?:scammers?|scam|scams|guide|discuss(?:es|ing)?|discussion|warning|myth|myths|safety|privacy)\b/i.test(text);
-  const action = /\b(?:apply|pay|send|contact|message|deposit|selected|hiring|join|offer)\b/i.test(text);
-  const solicitation = /\b(?:apply|scholarship|job|hiring|internship|offer|selected|task|work|earn|fee|pay|admission)\b/i.test(text);
-  const mention = /\bwhatsapp\b/i.exec(text);
+  const action = /\b(?:apply|pay|send|contact|message|deposit|selected|hiring|join|offer|bhejein|rabta|jama)\b|بھیج|رابطہ|جمع/i.test(text);
+  const solicitation =
+    /\b(?:apply|scholarship|job|hiring|internship|offer|selected|task|work|earn|fee|pay|admission|nokri|naukri|mulazmat|wazifa|kaam)\b|نوکری|ملازمت|وظیفہ|اسکالرشپ|داخلہ|کمائی/i.test(text);
+  const mention = /\bwhatsapp\b|واٹس ?ایپ/i.exec(text);
   if (
     mention &&
     solicitation &&

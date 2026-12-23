@@ -56,7 +56,7 @@ export const VISA_DESTINATIONS: readonly VisaDestination[] = [
     info: 'https://pk.usembassy.gov/visas/',
     apply: 'https://ceac.state.gov/genniv/',
     embassy: 'https://pk.usembassy.gov/',
-    centre: 'CGI; AEG courier/document locations', centreUrl: 'https://www.ustraveldocs.com/pk/en/', centreDomain: 'ustraveldocs.com',
+    centre: 'CGI; AEG courier/document locations', centreUrl: 'https://www.ustraveldocs.com/', centreDomain: 'ustraveldocs.com',
     cities: 'Islamabad, Karachi, Lahore, Multan, Sialkot',
     registry: 'EducationUSA advising directory; DOJ/EOIR register for immigration representatives',
     registryUrl: 'https://educationusa.state.gov/find-advising-center',
