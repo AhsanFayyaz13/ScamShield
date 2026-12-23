@@ -1,10 +1,18 @@
-# ScamShield
+<h1 align="center">🛡️ ScamShield</h1>
+
+<p align="center"><b>Scholarship, job and visa message checker for Pakistani students</b></p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Status-Built%2C%20accuracy%20not%20yet%20measured-yellow?style=for-the-badge" alt="Built, accuracy not yet measured" />
+</p>
 
 An in-browser checker that flags warning signs in scholarship, job and visa messages for Pakistani students, in English, Roman Urdu and Urdu.
 
-ScamShield shows risk indicators, not proof. Always verify through official channels.
+> ⚠️ ScamShield shows risk indicators, not proof. Always verify through official channels.
 
 **Status:** the checker and its features are built. Accuracy is **not yet measured**: the labelled dataset is still to be collected. See [docs/PLAN.md](docs/PLAN.md).
+
+**Live site:** https://ahsanfayyaz13.github.io/ScamShield/
 
 ## What it does
 
@@ -45,3 +53,8 @@ pytest          # needs `npm install` in web/ first
 ```
 
 Collecting data, training and measuring: [docs/labelling.md](docs/labelling.md).
+
+## Author
+
+**Ahsan Fayyaz** — BSCS student at IIUI, Islamabad.
+[Portfolio](https://ahsan-fayyaz-portfolio.vercel.app/) · [LinkedIn](https://www.linkedin.com/in/ahsan-fayyaz-a0a3a429a) · [GitHub](https://github.com/AhsanFayyaz13)
