@@ -10,8 +10,15 @@ import common
 
 
 def v1_scoring() -> dict:
+    """The hand-picked weights: v1's 11, plus the one added in v2."""
     weights = json.loads(common.WEIGHTS_V1.read_text(encoding="utf-8"))["weights"]
     return {"weights": weights, "intercept": None, "mediumFrom": 15, "highFrom": 40}
+
+
+def site_scoring() -> dict:
+    """What the website scores with: the exported weights if there are any, else v1."""
+    exported = common.SITE / "weights" / "rules.json"
+    return json.loads(exported.read_text(encoding="utf-8")) if exported.exists() else v1_scoring()
 
 
 def rule_scores(matches: list[list[str]], scoring: dict) -> np.ndarray:

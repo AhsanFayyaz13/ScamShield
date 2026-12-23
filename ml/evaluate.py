@@ -15,9 +15,6 @@ import scoring
 import text_model
 import train as training
 
-RESULTS = common.WEB / "public" / "results.json"
-
-
 def group_results(test: pd.DataFrame, scores: np.ndarray, config: dict, column: str) -> dict:
     groups = {}
     for name in sorted(test[column].unique()):
@@ -32,7 +29,8 @@ def group_results(test: pd.DataFrame, scores: np.ndarray, config: dict, column: 
     return groups
 
 
-def evaluate(test: pd.DataFrame, matches: list[list[str]], rules: dict, pipeline, today: str) -> dict:
+def evaluate(test: pd.DataFrame, matches: list[list[str]], rules: dict, pipeline, today: str, site: dict) -> dict:
+    """`rules` are the learned weights; `site` is what the website actually uses."""
     labels = test["label"].to_numpy()
     v1 = scoring.v1_scoring()
     learned_scores = scoring.rule_scores(matches, rules)
@@ -42,7 +40,8 @@ def evaluate(test: pd.DataFrame, matches: list[list[str]], rules: dict, pipeline
         ("v2 learned weights", learned_scores, rules["mediumFrom"], rules["highFrom"]),
         ("Text model alone", text_scores, text_model.THRESHOLD, text_model.THRESHOLD),
     ]
-    bands = [scoring.band(score, rules) for score in learned_scores]
+    site_scores = scoring.rule_scores(matches, site)
+    bands = [scoring.band(score, site) for score in site_scores]
     confusion = {
         label: {name: sum(1 for l, b in zip(labels, bands) if l == label and b == name) for name in ("Low", "Medium", "High")}
         for label in ("scam", "genuine")
@@ -50,7 +49,7 @@ def evaluate(test: pd.DataFrame, matches: list[list[str]], rules: dict, pipeline
     # The five worst mistakes: missed scams with the lowest scores and
     # genuine messages with the highest.
     wrong = [
-        (learned_scores[i] if labels[i] == "scam" else 100 - learned_scores[i], i)
+        (site_scores[i] if labels[i] == "scam" else 100 - site_scores[i], i)
         for i in range(len(test))
         if (labels[i] == "scam" and bands[i] == "Low") or (labels[i] == "genuine" and bands[i] == "High")
     ]
@@ -61,8 +60,9 @@ def evaluate(test: pd.DataFrame, matches: list[list[str]], rules: dict, pipeline
         "genuine": int((labels == "genuine").sum()),
         "models": [{"name": name, **scoring.metrics(labels, s, medium, high)} for name, s, medium, high in versions],
         "confusion": confusion,
-        "by_language": group_results(test, learned_scores, rules, "language"),
-        "by_category": group_results(test, learned_scores, rules, "category"),
+        "site_version": "v1 hand weights" if site["intercept"] is None else "v2 learned weights",
+        "by_language": group_results(test, site_scores, site, "language"),
+        "by_category": group_results(test, site_scores, site, "category"),
         # No message text: whether to publish the dataset is still undecided.
         "failures": [
             {
@@ -80,17 +80,25 @@ def evaluate(test: pd.DataFrame, matches: list[list[str]], rules: dict, pipeline
 
 
 def main() -> None:
-    if RESULTS.exists():
-        raise SystemExit(f"{RESULTS} already exists. The test set is used once.")
+    results_file = common.SITE / "results.json"
+    if results_file.exists():
+        raise SystemExit(f"{results_file} already exists. The test set is used once.")
     rules = json.loads((common.MODELS / "rules.json").read_text(encoding="utf-8"))
     test = common.read_csv(common.TEST_FILE)
     # Refit the text model on the training file exactly as train.py did.
     data = common.read_csv(common.TRAIN_FILE)
     data = data[data["label"] != "unclear"]
     pipeline = training.text_model.new_pipeline().fit(data["text"], (data["label"] == "scam").astype(int))
-    results = evaluate(test, common.rule_matches(list(test["text"])), rules, pipeline, datetime.date.today().isoformat())
-    common.write_json(results, RESULTS)
-    print(f"Wrote {RESULTS}. Add a short 'reason' to each failure, then commit it.")
+    matches = common.rule_matches(list(test["text"]))
+    results = evaluate(test, matches, rules, pipeline, datetime.date.today().isoformat(), scoring.site_scoring())
+    common.write_json(results, results_file)
+
+    # The wrong ones with their text, so you can write why. Gitignored.
+    texts = dict(zip(test["id"], test["text"]))
+    notes = "\n\n".join(f"{f['id']}: {f['label']} rated {f['band']}\n{texts[f['id']]}" for f in results["failures"])
+    common.RAW.mkdir(parents=True, exist_ok=True)
+    (common.RAW / "failures.txt").write_text(notes or "No wrong ratings.", encoding="utf-8")
+    print(f"Wrote {results_file}.")
 
 
 if __name__ == "__main__":

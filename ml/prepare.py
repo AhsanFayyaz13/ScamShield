@@ -25,6 +25,10 @@ def prepare(messages: pd.DataFrame, labels_a: pd.DataFrame, labels_b: pd.DataFra
             raise SystemExit(f"{file}: an id appears twice.")
     _check(messages, "language", common.LANGUAGES, "messages.csv")
     _check(messages, "category", common.CATEGORIES, "messages.csv")
+    # Sheets are filled in by hand: tidy the labels, and leave blank ones for later.
+    labels_a, labels_b = (
+        f.assign(label=f["label"].str.strip().str.lower()).query("label != ''") for f in (labels_a, labels_b)
+    )
     _check(labels_a, "label", common.LABELS, "labels_a.csv")
     _check(labels_b, "label", common.LABELS, "labels_b.csv")
 
@@ -51,6 +55,7 @@ def prepare(messages: pd.DataFrame, labels_a: pd.DataFrame, labels_b: pd.DataFra
 def main() -> None:
     frame, stats = prepare(*(common.read_csv(common.RAW / name) for name in ("messages.csv", "labels_a.csv", "labels_b.csv")))
     common.write_csv(frame, common.ALL_FILE)
+    common.write_json(stats, common.STATS)
     print(f"Wrote {len(frame)} messages to {common.ALL_FILE}")
     for key, value in stats.items():
         print(f"  {key}: {value}")

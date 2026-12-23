@@ -79,11 +79,11 @@ def train(data: pd.DataFrame, matches: list[list[str]], max_fpr: float, medium_f
     }
 
 
-def main() -> None:
+def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--max-fpr", type=float, default=0.05, help="genuine messages allowed to be rated High")
     parser.add_argument("--medium-fpr", type=float, default=0.20, help="genuine messages allowed Medium or High")
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
 
     data = common.read_csv(common.TRAIN_FILE)
     result = train(data, common.rule_matches(list(data["text"])), args.max_fpr, args.medium_fpr)

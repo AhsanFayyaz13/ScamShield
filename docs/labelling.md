@@ -12,7 +12,17 @@ Never write down who a message came from.
 
 ## 2. Collect
 
-Put each message in `ml/data/raw/messages.csv` (never committed). One row per message:
+Paste messages into `ml/data/raw/inbox.txt`, with a line before each giving its category:
+
+```
+--- job
+(the whole message)
+
+--- scholarship
+(the next message)
+```
+
+Then, from `ml/`, run `python collect.py add`. It masks numbers, skips repeats, guesses the language, moves the messages into `ml/data/raw/messages.csv` (never committed) and empties the inbox. Check the `language` column now and then:
 
 | id | text | language | category |
 | --- | --- | --- | --- |
@@ -24,13 +34,15 @@ Collect genuine messages too, especially ones that look suspicious: real HEC, Ch
 
 ## 3. Label
 
-Each labeller gets their own file, `labels_a.csv` or `labels_b.csv` in `ml/data/raw/`, with the columns `id,label`. Do not look at each other's file, and do not look at what ScamShield says about the message.
+Run `python collect.py sheets`. It makes `labels_a.csv` and `labels_b.csv` in `ml/data/raw/`: fill in the `label` column, one file each. Running it again adds new messages and keeps your labels. In Excel, save as **CSV UTF-8** or the Urdu text is destroyed. Do not look at each other's file, and do not look at what ScamShield says about the message.
 
 | Label | Use it when |
 | --- | --- |
 | scam | It asks for money, codes or documents, or promises an outcome, in a way the named organisation would not. You could explain why to a friend. |
 | genuine | You can match it to the organisation's own website or published process, or it clearly asks for nothing risky. |
 | unclear | You cannot tell without contacting the organisation. |
+
+"I got money from this app, try it too" forwards are worth collecting: use the category `task`.
 
 When the two labels differ, the message becomes `unclear`. Do not argue it into agreement.
 
@@ -57,3 +69,16 @@ python split.py     # freezes 150 test messages, writes data/train.csv
 3. `python export.py` puts the trained files on the site, only if they beat v1.
 4. When nothing else will change: `python evaluate.py`. It runs once.
 5. Write a short `reason` for each failure in `web/public/results.json`, then fill in `docs/model-card.md`.
+
+## The short version
+
+From `ml/` (on Windows use `.venv\Scripts\python` in place of `python`):
+
+| Command | When |
+| --- | --- |
+| `python collect.py add` | after pasting messages into the inbox |
+| `python collect.py sheets` | before labelling |
+| `python run.py status` | any time, to see what is left |
+| `python run.py train` | when you have 500+ labelled messages |
+| `python run.py final` | once, when nothing else will change |
+| `python run.py card` | after writing the failure reasons |
