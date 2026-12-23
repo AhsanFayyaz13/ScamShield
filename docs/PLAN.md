@@ -7,7 +7,7 @@ An in-browser checker that shows Pakistani students and job seekers which warnin
 | Area | v1 | v2 |
 | --- | --- | --- |
 | Ownership | Built and hosted on manus.space | Own GitHub repo, deployed on GitHub Pages |
-| Scoring | 11 hand-picked weights (5–35) | Same 11 rules as features, weights learned by logistic regression |
+| Scoring | 11 hand-picked weights (5–35) | Same 11 rules plus an easy-money forward rule as features, weights learned by logistic regression |
 | Proof | Unit tests only | Labelled dataset, published recall, precision, false-positive rate |
 | Language | English only | English, Roman Urdu, Urdu |
 | Input | Pasted text | Pasted text or screenshot (in-browser OCR) |
@@ -75,12 +75,12 @@ Start asking for scam forwards in week 1. If time runs short, cut phase 4 extras
 
 ## Progress on 23 December 2026
 
-Code for phases 1, 3, 4 and 5 is written. **No phase 2 data exists**, so the gates for phases 2, 3 and 5 are not met.
+All code is written, including an added `easy-money` rule and the demo GIF. **No phase 2 data exists**, so the gates for phases 2, 3 and 5 are not met.
 
-Still to do, by hand:
+Left to do (commands in `docs/labelling.md`):
 
-1. Merge to `main` and set GitHub Pages' source to "GitHub Actions".
-2. Collect and label messages (`docs/labelling.md`), then freeze the test set.
-3. Train, export, evaluate once, fill in `docs/model-card.md`, record a demo GIF.
-4. Decide: name, second labeller, whether to publish the dataset, what to trim from the visa list, and the false-positive limits `ml/train.py` uses (now 5% for High, 20% for Medium).
-
+1. Collect and label 500+ messages with a second labeller.
+2. `python run.py train`, check the site, commit `web/public/weights/`.
+3. `python run.py final` once, write the failure reasons, `python run.py card`, commit the results and model card.
+4. Update the "not yet measured" wording and badge in `README.md`.
+5. Decide: name, second labeller, whether to publish the dataset, what to trim from the visa list, and the false-positive limits (now 5% for High, 20% for Medium).

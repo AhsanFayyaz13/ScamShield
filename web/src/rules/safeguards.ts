@@ -74,10 +74,15 @@ export function isNegated(text: string, index: number, length: number, ruleId: R
         /\b(?:no|not|without|never)\b[^.!?;,\n]{0,45}\bguarante(?:e|ed|es)\b/i.test(clause) ||
         /\b(?:selection|admission|job|scholarship|visa)\s+is\s+not\s+guaranteed\b/i.test(clause)
       );
+    case 'easy-money':
+      return /\b(?:never|do not|don't|avoid|beware|no one gives)\b/i.test(clause);
     default:
       return false;
   }
 }
+
+/** Rules that match a claim rather than a request, so warnings quote them. */
+const PROMISES: ReadonlySet<RuleId> = new Set(['guaranteed-outcomes', 'easy-money']);
 
 /**
  * Educational context: "This guide explains guaranteed-visa myths" teaches about a
@@ -85,14 +90,14 @@ export function isNegated(text: string, index: number, length: number, ruleId: R
  * WhatsApp-only inside that rule. Other rules rely on needing a request verb.
  */
 export function isEducationalMention(text: string, index: number, length: number, ruleId: RuleId): boolean {
-  if (ruleId !== 'guaranteed-outcomes') return false;
+  if (!PROMISES.has(ruleId)) return false;
   const sentenceStart = Math.max(0, text.slice(0, index).search(/[^.!?\n]*$/));
   const after = text.slice(index + length);
   const endMatch = /[.!?\n]/.exec(after);
   const sentenceEnd = endMatch ? index + length + endMatch.index : text.length;
   const sentence = text.slice(sentenceStart, sentenceEnd);
   return (
-    /\b(?:guide|discuss(?:es|ing)?|discussion|myth|myths|scam|scams|warning|example|privacy|safety)\b/i.test(sentence) &&
+    /\b(?:guide|discuss(?:es|ing)?|discussion|myth|myths|scam|scams|warning|example|privacy|safety|fraud|khabardar|dhoka)\b/i.test(sentence) &&
     // An action word in the same sentence means it is an offer after all.
     !/\b(?:pay|send|share|apply|contact|selected|selection is|we guarantee|you are guaranteed)\b/i.test(sentence)
   );
@@ -110,6 +115,7 @@ const NEGATABLE: ReadonlySet<RuleId> = new Set([
   'identity-bank',
   'guaranteed-outcomes',
   'task-deposits',
+  'easy-money',
 ]);
 
 /** The whole clause around a match, on both sides of it. */
@@ -136,7 +142,7 @@ export function isNegatedLocal(text: string, start: number, end: number, ruleId:
 
 /** "Khabardar, ye fraud hai" warns about a scam; it is not a promise. */
 function isLocalWarning(text: string, start: number, ruleId: RuleId): boolean {
-  if (ruleId !== 'guaranteed-outcomes') return false;
+  if (!PROMISES.has(ruleId)) return false;
   const sentence = text.slice(0, start).split(/[.!?\n۔؟]/).at(-1) ?? '';
   return /\b(?:fraud|dhoka|khabardar|hoshiyar|hoshyar|jali|scam)\b|دھوکہ|دھوکا|فراڈ|خبردار|ہوشیار|جعلی/.test(sentence);
 }

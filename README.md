@@ -14,9 +14,11 @@ An in-browser checker that flags warning signs in scholarship, job and visa mess
 
 **Live site:** https://ahsanfayyaz13.github.io/ScamShield/
 
+![ScamShield checking a made-up scam message](docs/demo.gif)
+
 ## What it does
 
-- Checks a pasted message, or a screenshot read in the browser, against 11 named rules and shows the matched words.
+- Checks a pasted message, or a screenshot read in the browser, against 12 named rules and shows the matched words.
 - Reads links and email domains as text and compares them with an official directory. It never opens them.
 - Gives a verification checklist, Pakistan reporting routes, and a redacted copy to share.
 

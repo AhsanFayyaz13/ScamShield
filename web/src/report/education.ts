@@ -97,6 +97,13 @@ export const PATTERNS: readonly ScamPattern[] = [
     refs: refs('task', 'financial', 'whatsapp'), caveat: 'The full deposit-to-unlock sequence is documented by the US FTC; Pakistan’s NCCIA source supports related financial-fraud warnings, not a local prevalence estimate.'
   },
   {
+    title: '“I got money from this app” forwards', category: 'Online work',
+    summary: 'A WhatsApp message, often forwarded by a friend, says an app or link paid them and asks you to try it. The link leads to a page full of adverts or endless sign-up steps, and no money arrives. The page earns from your visit, and may ask for your number or other details.',
+    example: '“I just received Rs 5,000 from this app. You try it too!”',
+    tips: ['Do not open the link, and do not forward it.', 'Never enter your number, CNIC, wallet PIN or OTP to claim a reward.', 'Tell the friend who sent it: their account may have forwarded it without them meaning to.'],
+    refs: refs('financial', 'whatsapp'), caveat: 'The sources cover related quick-money and suspicious-message warnings, not this exact wording.'
+  },
+  {
     title: 'Fake internships and paid certificates', category: 'Internships',
     summary: 'An organiser borrows a public institution’s logo and sells “guaranteed experience” without verifiable supervised work. PITB warns about fake employment letters, advance payments, and a training provider falsely claiming affiliation.',
     example: '“Government-backed internship. Pay the certificate fee; no work or interview needed.”',

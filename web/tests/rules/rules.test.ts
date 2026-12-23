@@ -10,7 +10,7 @@ const ids = (text: string) => analyze(text).flags.map((flag) => flag.id);
 const flag = (text: string, id: RuleId) => analyze(text).flags.find((f) => f.id === id);
 
 describe('rule list', () => {
-  it('has the 11 v1 rules in v1 order', () => {
+  it('has the 11 v1 rules in v1 order, then the v2 rule', () => {
     expect(RULES.map((rule) => rule.id)).toEqual([
       'fees',
       'credentials-otp',
@@ -23,6 +23,7 @@ describe('rule list', () => {
       'implausible-pay',
       'sloppy-phrasing',
       'suspicious-url',
+      'easy-money',
     ]);
   });
 

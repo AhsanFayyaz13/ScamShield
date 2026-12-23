@@ -3,7 +3,7 @@
 In-browser checker that flags warning signs in scholarship, job and visa messages for Pakistani students, in English, Roman Urdu and Urdu. This is a portfolio project: its owner must be able to explain every line, so favour clear code and explain your changes.
 
 - Full plan and phases: `docs/PLAN.md`
-- v1 spec (the 11 rules, weights, safeguards, domain logic, reporting routes): `docs/scamshield-v1.pdf`
+- v1 spec (the 11 v1 rules, weights, safeguards, domain logic, reporting routes): `docs/scamshield-v1.pdf`
 
 Read those files when a task needs detail; don't guess v1 behaviour.
 
@@ -26,7 +26,7 @@ Read those files when a task needs detail; don't guess v1 behaviour.
 ## Layout
 
 ```
-web/src/rules/     11 rules, patterns per language, normalise.ts, score.ts
+web/src/rules/     12 rules (11 from v1 + easy-money), patterns per language, normalise.ts, score.ts
 web/src/model/     loads weight JSON, scores text (phase 3)
 web/src/domain/    link and domain checks
 web/src/ocr/       Tesseract.js wrapper (phase 4)
@@ -50,6 +50,7 @@ docs/              plan, v1 spec, model card, labelling guide
 - Each rule returns `{ id, matched, evidence }` and has patterns for `en`, `roman_ur` and `ur`. Each evidence item is `{ text, matchStart, matchEnd }`: a snippet plus the position of the matched part, so the report can highlight it.
 - Safeguards from v1: negation ("never share your OTP" is not an OTP request), each rule counts once, educational/warning context is not scored as an offer, very short or link-only input gets a "limited context" warning.
 - Normalise before matching: lowercase, collapse repeated letters, map Roman Urdu spelling variants through a table in `web/src/rules/normalise.ts`.
+- v2 adds `easy-money` ("I got money from this app, try it too" and share-to-claim chains), hand-picked weight 20.
 - Phases 1–2: v1 weights from `web/src/rules/weights.v1.json`; bands Low 0–14, Medium 15–39, High 40–100, score capped at 100.
 - Phase 3+: rule weights and intercept come from `ml/export.py` into `web/public/weights/rules.json`; score = 100 × sigmoid(b + Σ wᵢxᵢ). The text model (character 3–5-gram TF-IDF + logistic regression) exports to `web/public/weights/text-model.json`. Its score is shown separately and never merged into the rule score.
 

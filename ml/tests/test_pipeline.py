@@ -96,7 +96,8 @@ def test_train_then_evaluate():
     rows = training_rows(frame, manifest)
     result = train(rows, common.rule_matches(list(rows["text"])), 0.05, 0.2, min_df=1)
     pipeline = text_model.new_pipeline(min_df=1).fit(rows["text"], (rows["label"] == "scam").astype(int))
-    results = evaluate(test, common.rule_matches(list(test["text"])), result["rules"], pipeline, "2000-01-01")
+    results = evaluate(test, common.rule_matches(list(test["text"])), result["rules"], pipeline, "2000-01-01", scoring.v1_scoring())
+    assert results["site_version"] == "v1 hand weights"
     assert results["test_size"] == 20
     assert [m["name"] for m in results["models"]] == ["v1 hand weights", "v2 learned weights", "Text model alone"]
     assert sum(sum(row.values()) for row in results["confusion"].values()) == 20

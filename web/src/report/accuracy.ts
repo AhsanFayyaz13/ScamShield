@@ -21,6 +21,7 @@ interface Group {
 
 export interface Results {
   generated: string;
+  site_version: string;
   test_size: number;
   scams: number;
   genuine: number;
@@ -60,15 +61,15 @@ export function buildAccuracy(data: unknown): Accuracy {
         rows: results.models.map((m) => [m.name, percent(m.recall), percent(m.false_positive_rate), percent(m.precision_high), m.pr_auc.toFixed(2)]),
       },
       {
-        caption: 'Confusion matrix for the version on this site',
+        caption: `Confusion matrix for the version on this site (${results.site_version})`,
         headings: ['Actually', 'Low', 'Medium', 'High'],
         rows: (['scam', 'genuine'] as const).map((label) => {
           const row = results.confusion[label];
           return [label, String(row.Low), String(row.Medium), String(row.High)];
         }),
       },
-      groupTable('By language', results.by_language),
-      groupTable('By category', results.by_category),
+      groupTable('By language, version on this site', results.by_language),
+      groupTable('By category, version on this site', results.by_category),
     ],
     failures: results.failures.map(
       (f) => `A ${f.label} ${f.category} message (${f.language}) was rated ${f.band}. ${f.reason || 'Reason not yet written up.'}`,

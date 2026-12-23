@@ -55,4 +55,12 @@ export const EN_PATTERNS = {
     /\bwhatsapp\s+pe\s+rabta\b/gi,
     /\b(?:message|contact|call)\s+(?:me|us)\s+(?:on|via|through)\s+whatsapp\b/gi,
   ],
+  // "I got money from this app, try it too": the link leads to an advert page
+  // and no money arrives. Added in v2.
+  'easy-money': [
+    /\b(?:i|we)\s+(?:have\s+)?(?:just\s+)?(?:received|got|earned|made|withdrew)\b[^.!?;\n]{0,30}?(?:\b(?:money|cash|balance|rs|pkr|rupees)\b|\d[\d,]{2,})[^.!?;\n]{0,40}?\b(?:from|with|through|using|on)\s+(?:this|the)\s+(?:new\s+)?(?:app|application|website|site|link)\b/gi,
+    /\bthis\s+(?:app|application|website|site|link)\b[^.!?;\n]{0,40}?\b(?:gives?|gave|sends?|sent|pays?|paid)\s+(?:me\s+|you\s+)?(?:free\s+|real\s+)?(?:money|cash|rs\.?|pkr|rupees)/gi,
+    /\bfree\s+(?:money|cash|balance|recharge|mobile data|easy ?load)\b/gi,
+    /\b(?:share|forward|send)\b[^.!?;\n]{0,30}?\b\d+\s+(?:friends|groups|people|contacts)\b[^.!?;\n]{0,40}?\bto\s+(?:get|claim|receive|unlock|activate|withdraw)\b/gi,
+  ],
 } satisfies PatternSet;

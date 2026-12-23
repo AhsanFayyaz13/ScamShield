@@ -155,7 +155,7 @@ function suspiciousLinkEvidence(context: RuleContext): Evidence[] {
   return evidence;
 }
 
-/** In v1's order, which is also the order flags appear in the report. */
+/** In v1's order (then rules added in v2), which is also the order flags appear in the report. */
 export const RULES: readonly Rule[] = [
   phraseRule(
     'fees',
@@ -218,4 +218,9 @@ export const RULES: readonly Rule[] = [
       'Flags lookalike institution names, embedded credentials, IP hosts, punycode, or URL shorteners. A URL indicator is not proof.',
     detect: (_text, context) => result('suspicious-url', suspiciousLinkEvidence(context)),
   },
+  phraseRule(
+    'easy-money',
+    'Easy-money link or chain forward',
+    'Says an app or link gave someone free money, or asks you to share it to claim a reward. Such links often lead to pages full of adverts and pay nothing.',
+  ),
 ];

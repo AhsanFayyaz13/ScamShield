@@ -15,6 +15,9 @@ MANIFEST = DATA / "test_manifest.json"
 TRAIN_FILE = DATA / "train.csv"
 ALL_FILE = DATA / "messages.csv"
 MODELS = ML / "models"
+SITE = WEB / "public"  # files here are published with the website
+MODEL_CARD = ML.parent / "docs" / "model-card.md"
+STATS = DATA / "stats.json"
 WEIGHTS_V1 = WEB / "src" / "rules" / "weights.v1.json"
 
 LABELS = ("scam", "genuine", "unclear")
